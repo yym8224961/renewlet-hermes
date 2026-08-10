@@ -14,6 +14,7 @@ import { lazyRouteLoader, routeFallbackForPathname } from "@/lib/route-resources
 
 const Dashboard = lazy(lazyRouteLoader("dashboard"));
 const Subscriptions = lazy(lazyRouteLoader("subscriptions"));
+const Transactions = lazy(lazyRouteLoader("transactions"));
 const Calendar = lazy(lazyRouteLoader("calendar"));
 const Statistics = lazy(lazyRouteLoader("statistics"));
 const Settings = lazy(lazyRouteLoader("settings"));
@@ -42,6 +43,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/subscriptions" element={<ProtectedRoute><Subscriptions /></ProtectedRoute>} />
+          <Route path="/transactions" element={<ProtectedRoute><Transactions /></ProtectedRoute>} />
           <Route path="/calendar" element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
           <Route path="/statistics" element={<ProtectedRoute><Statistics /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />

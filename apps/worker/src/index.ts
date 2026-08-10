@@ -42,6 +42,7 @@ import {
 import { readCustomConfig, readSettings, updateCustomConfig, updateSettings } from "./settings";
 import { putExchangeRateSnapshot, readExchangeRateSnapshots } from "./exchange-rate-snapshots";
 import { createSubscription, deleteSubscription, readSubscriptions, renewSubscription, updateSubscription } from "./subscriptions";
+import { createTransaction, deleteTransaction, readTransactions, updateTransaction } from "./transactions";
 import { applyImport, previewImport } from "./import-export";
 import {
   createCloudBackup,
@@ -253,6 +254,17 @@ defineRoute(subscriptionRoutes, "/:id", {
   DELETE: (context) => deleteSubscription(context.req.raw, context.env, routeParam(context, "id")),
 });
 app.route("/api/app/subscriptions", subscriptionRoutes);
+
+const transactionRoutes = newAppRouter();
+defineRoute(transactionRoutes, "/", {
+  GET: (context) => readTransactions(context.req.raw, context.env),
+  POST: (context) => createTransaction(context.req.raw, context.env),
+});
+defineRoute(transactionRoutes, "/:id", {
+  PATCH: (context) => updateTransaction(context.req.raw, context.env, routeParam(context, "id")),
+  DELETE: (context) => deleteTransaction(context.req.raw, context.env, routeParam(context, "id")),
+});
+app.route("/api/app/transactions", transactionRoutes);
 
 defineRoute(app, "/api/app/import/preview", { POST: (context) => previewImport(context.req.raw, context.env) });
 defineRoute(app, "/api/app/import/apply", { POST: (context) => applyImport(context.req.raw, context.env) });
