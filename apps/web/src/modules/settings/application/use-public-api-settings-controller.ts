@@ -4,10 +4,10 @@ import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/i18n/I18nProvider";
 import { getDisplayErrorMessage } from "@/lib/display-error";
 import { copyTextToClipboard, type ClipboardCopyTarget } from "@/shared/browser/clipboard";
-import type { ApiToken } from "@/lib/api/schemas/public-api";
+import type { HermesToken } from "@/lib/api/schemas/hermes";
 
 export interface SettingsPublicApiController {
-  tokens: ApiToken[];
+  tokens: HermesToken[];
   createdPlainToken: string | null;
   isLoading: boolean;
   isCreating: boolean;

@@ -40,7 +40,7 @@ var (
 	calendarFeedTokenRe    = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 	publicStatusTokenRe    = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 	publicAPITokenHashRe   = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
-	publicAPITokenPrefixRe = regexp.MustCompile(`^rlt_[A-Za-z0-9_-]{2,12}$`)
+	publicAPITokenPrefixRe = regexp.MustCompile(`^(rlt|rlh)_[A-Za-z0-9_-]{2,12}$`)
 	telegramSecretHashRe   = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 )
 

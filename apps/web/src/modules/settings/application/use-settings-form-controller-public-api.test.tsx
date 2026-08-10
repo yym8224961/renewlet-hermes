@@ -1,4 +1,4 @@
-// Public API 与 Telegram command controller 测试独立成文件，避免通用 integrations 测试继续膨胀。
+// Hermes 凭据与 Telegram command controller 测试独立成文件，避免通用 integrations 测试继续膨胀。
 import { act } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -11,7 +11,7 @@ import {
 describe("useSettingsFormController public API integrations", () => {
   setupSettingsFormControllerTestEnvironment();
 
-  it("creates, copies, and deletes Public API tokens without marking settings dirty", async () => {
+  it("creates, copies, and deletes Hermes credentials without marking settings dirty", async () => {
     const { result } = renderSettingsFormController();
 
     expect(result.current.publicApi.tokens).toEqual([]);
@@ -22,17 +22,17 @@ describe("useSettingsFormController public API integrations", () => {
     });
 
     expect(mocks.createPublicApiTokenMutateAsync).toHaveBeenCalledWith("Telegram Bot");
-    expect(result.current.publicApi.createdPlainToken).toBe("rlt_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNO12");
+    expect(result.current.publicApi.createdPlainToken).toBe("rlh_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNO12");
     expect(result.current.hasUnsavedChanges).toBe(false);
     expect(mocks.toast).toHaveBeenCalledWith({
       title: "API Token 已创建",
-      description: "明文 token 只显示一次，请复制到需要调用 Public API 的客户端。",
+      description: "明文 token 只显示一次，请复制到 Hermes 的安全环境变量。",
     });
 
     await act(async () => {
       await result.current.publicApi.copyPlainToken();
     });
-    expect(mocks.writeClipboard).toHaveBeenCalledWith("rlt_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNO12");
+    expect(mocks.writeClipboard).toHaveBeenCalledWith("rlh_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNO12");
 
     act(() => {
       result.current.publicApi.dismissPlainToken();
@@ -45,7 +45,7 @@ describe("useSettingsFormController public API integrations", () => {
     expect(mocks.deletePublicApiTokenMutateAsync).toHaveBeenCalledWith("tok_test");
     expect(mocks.toast).toHaveBeenCalledWith({
       title: "API Token 已删除",
-      description: "旧 token 已失效，后续 Public API 请求会被拒绝。",
+      description: "旧 token 已失效，赫妹后续记账请求会被拒绝。",
     });
   });
 

@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { publicApiService } from "@/services/public-api-service";
 
-const PUBLIC_API_TOKENS_QUERY_KEY = ["public-api-tokens"] as const;
+const PUBLIC_API_TOKENS_QUERY_KEY = ["hermes-tokens"] as const;
 
-/** Public API token 是当前账号的低权限 bearer 列表；React Query 缓存不保存明文 token。 */
+/** Hermes token 只承载流水读写权限；React Query 缓存不保存明文 token。 */
 export function usePublicApiTokens() {
   return useQuery({
     queryKey: PUBLIC_API_TOKENS_QUERY_KEY,

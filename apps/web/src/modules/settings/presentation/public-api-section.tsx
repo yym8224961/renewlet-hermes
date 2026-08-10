@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useI18n } from "@/i18n/I18nProvider";
-import type { ApiToken } from "@/lib/api/schemas/public-api";
+import type { HermesToken } from "@/lib/api/schemas/hermes";
 import type { SettingsPublicApiController } from "../application/use-public-api-settings-controller";
 import { LoadingButtonContent } from "./settings-shared-controls";
 import { getSettingsSectionClassName } from "./settings-layout";
@@ -38,7 +38,7 @@ export function PublicApiSection({ id, className, controller }: PublicApiSection
   const { t, formatDateTime } = useI18n();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [name, setName] = useState("");
-  const [tokenToDelete, setTokenToDelete] = useState<ApiToken | null>(null);
+  const [tokenToDelete, setTokenToDelete] = useState<HermesToken | null>(null);
   const plainTokenInputRef = useRef<HTMLInputElement>(null);
   const busy = controller.isLoading || controller.isCreating || controller.deletingTokenId !== null;
   const tokenCount = controller.tokens.length;

@@ -35,7 +35,6 @@ Use the narrowest check that covers your change:
 ```bash
 pnpm check:file-lines
 pnpm check:deploy
-pnpm check:public-api-docs
 pnpm --filter @renewlet/client lint
 pnpm --filter @renewlet/client test:run
 pnpm --dir apps/docker-server test
@@ -45,19 +44,6 @@ pnpm test:e2e
 ```
 
 Before opening a pull request, run the relevant type checks and tests. For cross-runtime API/schema work, run the Docker server, client, and Cloudflare checks together.
-
-## Public API Docs
-
-The Public API documentation is generated. Do not edit `docs/public-api.openapi.json` or `docs/public-api.md` by hand.
-
-When Public API schemas or routes change, update the shared endpoint registry and run:
-
-```bash
-pnpm generate:public-api-docs
-pnpm check:public-api-docs
-```
-
-The generator compares the registry with both Go and Cloudflare Worker `/api/public/v1/*` route registrations so one runtime cannot drift from the documented contract.
 
 ## Playwright E2E
 
@@ -78,7 +64,7 @@ The full Playwright suite still runs through `pnpm test:e2e`. AI provider calls 
 - Keep user-visible client text in Lingui catalogs.
 - Do not hard-code secrets, real credentials, or private deployment data.
 - Add comments only for business intent, historical workarounds, implicit constraints, or core state transitions. Avoid comments that restate ordinary syntax.
-- Do not weaken strict JSON parsing, user isolation, CSRF/session boundaries, private asset checks, or Public API bearer-token separation.
+- Do not weaken strict JSON parsing, user isolation, CSRF/session boundaries, private asset checks, or Hermes bearer-token separation.
 
 ## Pull Requests
 

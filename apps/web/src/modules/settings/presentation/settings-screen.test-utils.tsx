@@ -412,7 +412,7 @@ export function createControllerState(overrides: {
       id: string;
       name: string;
       tokenPrefix: string;
-      scopes: ["read"];
+      scopes: Array<"transactions:read" | "transactions:write">;
       createdAt: string;
       lastUsedAt?: string | null;
     }>;

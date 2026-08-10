@@ -1,4 +1,4 @@
-// Public API 与 Telegram 命令入口测试单独成文件，避免设置页主装配测试超过文件行数门禁。
+// Hermes 凭据与 Telegram 命令入口测试单独成文件，避免设置页主装配测试超过文件行数门禁。
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import {
   renderSettingsScreen,
 } from "./settings-screen.test-utils";
 
-describe("SettingsScreen Public API and Telegram commands", () => {
+describe("SettingsScreen Hermes integration and Telegram commands", () => {
   beforeEach(() => {
     vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
       matches: false,
@@ -35,16 +35,16 @@ describe("SettingsScreen Public API and Telegram commands", () => {
     return overlay;
   }
 
-  it("renders Public API token management with one-time token and delete flow", async () => {
+  it("renders Hermes credential management with one-time token and delete flow", async () => {
     const user = userEvent.setup();
     const controller = createControllerState({
       publicApi: {
-        createdPlainToken: "rlt_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNO12",
+        createdPlainToken: "rlh_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNO12",
         tokens: [{
           id: "tok_1",
           name: "Telegram Bot",
-          tokenPrefix: "rlt_abc123",
-          scopes: ["read"],
+          tokenPrefix: "rlh_abc123",
+          scopes: ["transactions:read", "transactions:write"],
           createdAt: "2026-06-20T00:00:00Z",
           lastUsedAt: null,
         }],
@@ -58,22 +58,22 @@ describe("SettingsScreen Public API and Telegram commands", () => {
 
     renderSettingsScreen();
 
-    expect(screen.getByRole("heading", { name: "Public API" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Hermes 接入" })).toBeInTheDocument();
     expect(screen.getByText("当前 1 个 token。")).toBeInTheDocument();
     expect(screen.getByText("有一个一次性 token 等待复制。")).toBeInTheDocument();
     expect(screen.queryByLabelText("一次性 API Token")).not.toBeInTheDocument();
-    expect(screen.queryByText("rlt_abc123")).not.toBeInTheDocument();
+    expect(screen.queryByText("rlh_abc123")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "管理 token" }));
-    const managementDialog = await screen.findByRole("dialog", { name: "管理 Public API token" });
-    expect(within(managementDialog).getByLabelText("一次性 API Token")).toHaveValue("rlt_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNO12");
-    expect(within(managementDialog).getByText("rlt_abc123")).toBeInTheDocument();
-    expect(within(managementDialog).getByText("权限：read")).toBeInTheDocument();
+    const managementDialog = await screen.findByRole("dialog", { name: "管理 Hermes 凭据" });
+    expect(within(managementDialog).getByLabelText("一次性 Hermes Token")).toHaveValue("rlh_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNO12");
+    expect(within(managementDialog).getByText("rlh_abc123")).toBeInTheDocument();
+    expect(within(managementDialog).getByText("权限：transactions:read, transactions:write")).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
-    expect(screen.getByRole("dialog", { name: "管理 Public API token" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "管理 Hermes 凭据" })).toBeInTheDocument();
     await user.click(getDialogOverlay());
-    expect(screen.getByRole("dialog", { name: "管理 Public API token" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "管理 Hermes 凭据" })).toBeInTheDocument();
 
     await user.type(within(managementDialog).getByLabelText("Token 名称"), "Shortcuts");
     await user.click(within(managementDialog).getByRole("button", { name: "创建 token" }));
@@ -86,18 +86,18 @@ describe("SettingsScreen Public API and Telegram commands", () => {
     expect(controller.publicApi.dismissPlainToken).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "管理 token" }));
-    const reopenedManagementDialog = await screen.findByRole("dialog", { name: "管理 Public API token" });
-    await user.click(within(reopenedManagementDialog).getByRole("button", { name: "关闭一次性 API Token" }));
+    const reopenedManagementDialog = await screen.findByRole("dialog", { name: "管理 Hermes 凭据" });
+    await user.click(within(reopenedManagementDialog).getByRole("button", { name: "关闭一次性 Hermes Token" }));
     expect(controller.publicApi.dismissPlainToken).toHaveBeenCalled();
 
     await user.click(within(reopenedManagementDialog).getByRole("button", { name: "删除" }));
-    const deleteDialog = await screen.findByRole("alertdialog", { name: "删除 API Token？" });
+    const deleteDialog = await screen.findByRole("alertdialog", { name: "撤销 Hermes 凭据？" });
     expect(within(deleteDialog).getByText("「Telegram Bot」会被永久删除，外部集成后续请求将返回未授权。")).toBeInTheDocument();
     await user.click(within(deleteDialog).getByRole("button", { name: "删除" }));
     expect(controller.publicApi.deleteToken).toHaveBeenCalledWith("tok_1");
   });
 
-  it("keeps Public API token rows inside the management dialog", async () => {
+  it("keeps Hermes credential rows inside the management dialog", async () => {
     const user = userEvent.setup();
     const controller = createControllerState({
       publicApi: {
@@ -105,24 +105,24 @@ describe("SettingsScreen Public API and Telegram commands", () => {
           {
             id: "tok_1",
             name: "Telegram Bot",
-            tokenPrefix: "rlt_telegram",
-            scopes: ["read"],
+            tokenPrefix: "rlh_telegram",
+            scopes: ["transactions:read", "transactions:write"],
             createdAt: "2026-06-20T00:00:00Z",
             lastUsedAt: null,
           },
           {
             id: "tok_2",
             name: "Shortcuts",
-            tokenPrefix: "rlt_short",
-            scopes: ["read"],
+            tokenPrefix: "rlh_short",
+            scopes: ["transactions:read", "transactions:write"],
             createdAt: "2026-06-20T01:00:00Z",
             lastUsedAt: "2026-06-20T02:00:00Z",
           },
           {
             id: "tok_3",
             name: "CLI",
-            tokenPrefix: "rlt_old",
-            scopes: ["read"],
+            tokenPrefix: "rlh_old",
+            scopes: ["transactions:read", "transactions:write"],
             createdAt: "2026-06-19T00:00:00Z",
             lastUsedAt: null,
           },
@@ -135,14 +135,14 @@ describe("SettingsScreen Public API and Telegram commands", () => {
 
     expect(screen.getByText("当前 3 个 token。")).toBeInTheDocument();
     expect(screen.queryByText("Telegram Bot")).not.toBeInTheDocument();
-    expect(screen.queryByText("rlt_telegram")).not.toBeInTheDocument();
+    expect(screen.queryByText("rlh_telegram")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "管理 token" }));
-    const managementDialog = await screen.findByRole("dialog", { name: "管理 Public API token" });
+    const managementDialog = await screen.findByRole("dialog", { name: "管理 Hermes 凭据" });
     expect(within(managementDialog).getByText("Telegram Bot")).toBeInTheDocument();
     expect(within(managementDialog).getByText("Shortcuts")).toBeInTheDocument();
     expect(within(managementDialog).getByText("CLI")).toBeInTheDocument();
-    expect(within(managementDialog).getByText("rlt_telegram")).toBeInTheDocument();
+    expect(within(managementDialog).getByText("rlh_telegram")).toBeInTheDocument();
     expect(within(managementDialog).queryByText("已撤销")).not.toBeInTheDocument();
   });
 
