@@ -15,210 +15,142 @@
   <img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ed?style=flat-square">
   <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare%20Workers-ready-f38020?style=flat-square">
   <img alt="H5 mobile" src="https://img.shields.io/badge/H5-mobile--ready-2563eb?style=flat-square">
-  <img alt="Memory 20-30MiB" src="https://img.shields.io/badge/memory-20--30MiB-10b981?style=flat-square">
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-111827?style=flat-square">
 </p>
 
-Renewlet 是一个自托管订阅账本，用来记录周期扣费并发送续费提醒。
+Renewlet 是一个自托管订阅账本。它记录周期性承诺、发送续费提醒，也把已经发生的实际流水放在同一账户里对照查看。
 
-它可以记录续费日期、价格、币种、分类、付款方式、Logo、预算、备注和通知设置。部署方式支持单 Docker 容器，也支持 Cloudflare Workers + D1 + R2 + Cron Triggers。
+本仓库同时包含 Hermes 流水接入。赫妹通过专用、分 scope 的凭据读取和写入实际流水。订阅到期或预计扣费不会自动生成流水。
+
+## 选择部署方式
+
+| 方式 | 适合场景 | 数据面 | 说明 |
+| --- | --- | --- | --- |
+| Docker release 镜像 | 想使用官方稳定版，尽量少维护组件。 | PocketBase + SQLite，数据在 `/pb_data` | [Docker 部署](docs/docker-deploy.zh-CN.md) |
+| 从源码构建 Docker | 需要本仓库的 Hermes、fork 或自定义代码。 | PocketBase + SQLite，数据在 Docker volume | [Docker 部署](docs/docker-deploy.zh-CN.md#从本仓库构建) |
+| Cloudflare Workers | 使用托管边缘运行时、D1、R2、Cron 和 Queues。 | D1 + R2 + Workers | [Cloudflare 部署](docs/cloudflare-workers-deploy.zh-CN.md) |
+
+官方 release workflow 只从上游仓库发布 `zhiyingzzhou/renewlet` 和 `ghcr.io/zhiyingzzhou/renewlet` 镜像。fork 不会自动得到这两组镜像。需要 Hermes 等 fork 专属代码时，请从本仓库构建，或配置自己的 release workflow。
 
 ## 在线演示
 
-先试一下：<https://demo.renewlet.cc/>
+访问 <https://demo.renewlet.cc/>。
 
-使用 `demo@renewlet.local` / `renewlet-demo` 登录。演示站会定期重置，请不要放真实个人信息或真实凭据。
+```text
+demo@renewlet.local / renewlet-demo
+```
+
+演示站会定期重置。不要放入真实个人资料、账单或凭据。
 
 <p align="center">
   <img src="./docs/screenshots/renewlet-dashboard-zh.png" alt="Renewlet 中文仪表盘，展示月度支出、近期续费和支出分布" width="100%">
 </p>
 
-## 功能
+## Renewlet 记录什么
 
-- 订阅记录：扣费周期、状态、标签、网站、备注、Logo、分类和付款方式。
-- 续费提醒：按用户 IANA 时区、本地提醒时间、提前天数、重复提醒、发送历史和失败重试生成任务。
-- 通知渠道：Telegram、Notifyx、Webhook、企业微信机器人、钉钉机器人、SMTP 邮件、Bark、Server酱、Discord 和 PushPlus。
-- 账户安全：身份验证器验证码、一次性恢复码和通行密钥登录。
-- 支出统计：月/年成本折算、预算使用、分类图表、付款方式图表和停用订阅节省。
-- AI 识别：从账单截图、备忘录、CSV/TSV 或表格文本生成订阅草稿，确认后再导入。
-- 日历订阅：全局私有 ICS Feed 和单个订阅 Feed。
-- 公开订阅状态页：按订阅控制是否公开，并可选择是否展示金额。
-- [Hermes 专用接入](docs/hermes-integration.md)：让赫妹安全地读取、记录、修正和删除实际流水。
-- 数据迁移：导入导出 Renewlet 数据，并支持 Wallos 文件迁入。
-- Logo 来源：上传 Logo、图片链接、内置图标来源和 favicon 候选。
-- Docker 部署：React、Go/PocketBase、SQLite 和静态资源运行在同一个容器中。
-- Cloudflare Workers 部署：React 静态资源、Worker API、D1、R2 和 Cron Triggers。
-- H5 页面：订阅、筛选、统计、日历和设置均可在手机浏览器使用。
+- 订阅：扣费周期、状态、标签、网站、备注、Logo、分类和付款方式。
+- 提醒：按用户 IANA 时区、本地提醒时间、提前天数、重复规则、发送历史和失败重试处理。
+- 通知：Telegram、Notifyx、Webhook、企业微信机器人、钉钉机器人、SMTP、Bark、Server酱、Discord 和 PushPlus。
+- 账户安全：身份验证器验证码、一次性恢复码和通行密钥。
+- 统计：月/年成本折算、预算、分类和付款方式视图、停用订阅节省。
+- AI 导入：从截图、备忘录、CSV/TSV 和粘贴表格生成草稿，确认后才写入。
+- 日历与迁移：私有日历 Feed、公开订阅状态页、数据导入导出和 Wallos 导入。
+- 手机浏览器页面：订阅、统计、日历和设置。
 
-## Docker 快速开始
+## Hermes 流水
 
-需要 Docker 和 Docker Compose v2。
+[Hermes 接入说明](docs/hermes-integration.md)定义了一条窄边界的流水 API：
 
-```bash
-mkdir -p renewlet && cd renewlet
-curl -fsSL https://raw.githubusercontent.com/zhiyingzzhou/renewlet/main/deploy/docker-deploy.sh | bash
-docker compose up -d
-```
+- 凭据以 `rlh_` 开头，固定包含 `transactions:read` 和 `transactions:write` 两个 scope；各路由只允许使用自己需要的 scope；
+- Hermes 写入必须带幂等键，服务端把 `source` 固定为 `hermes`；
+- Hermes 只能读取用于匹配流水的最小订阅候选字段，不能修改订阅；
+- 续费日期和预计金额属于订阅承诺，只有用户确认已经发生的付款才进入流水。
 
-打开：
+部署完成后，在 **设置 → Hermes 接入** 创建凭据，再把 `RENEWLET_HERMES_TOKEN` 放入本地 Hermes 环境。不要把凭据粘贴到聊天或网关消息里。
 
-```text
-http://localhost:3000/setup
-```
+应用 Export v1 不包含 Hermes 实际流水或凭据；迁移实例前请先看[部署总览的数据可携带范围](docs/deployment.zh-CN.md#数据可携带范围)。
 
-部署脚本会生成 `docker-compose.yml`、`.env` 和 `data/`，并写入 `PB_ENCRYPTION_KEY` 与 `CRON_SECRET`。
+## 本地开发
 
-生产环境固定到稳定版本：
+项目需要 Node.js `>=24.19.0`、pnpm `11.20.0`；运行 Docker 服务测试还需要 Go `1.26.5`。
 
 ```bash
-sed -i.bak 's#RENEWLET_IMAGE=.*#RENEWLET_IMAGE="zhiyingzzhou/renewlet:0.2.96"#' .env
-docker compose pull
-docker compose up -d
+git clone https://github.com/yym8224961/renewlet-hermes.git
+cd renewlet-hermes
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-如果 Docker Hub 拉取不可用，改用 GHCR：
+`pnpm dev` 只启动 Vite 前端。使用依赖 API 的页面前，还要另行启动 Docker/PocketBase 后端（或在 `apps/docker-server` 运行 Docker 服务）。
 
-```env
-RENEWLET_IMAGE="ghcr.io/zhiyingzzhou/renewlet:0.2.96"
-```
-
-## Cloudflare Workers
-
-<a href="https://deploy.workers.cloudflare.com/?url=https://github.com/zhiyingzzhou/renewlet"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a>
-
-可以使用部署按钮创建 Cloudflare 管理的仓库；也可以按 [Cloudflare Workers 部署](docs/cloudflare-workers-deploy.zh-CN.md) 自己管理 D1、R2、GitHub Actions 和 secrets。
-
-升级时不要重新点击部署按钮。一键部署用户在 Cloudflare Builds 连接的生成仓库里运行 `Sync Renewlet Upstream`；手动部署用户把自己的 fork 更新到 Renewlet 最新版本后运行 `Cloudflare Worker`。
-
-## 升级
-
-升级前备份数据和配置：
+常用检查：
 
 ```bash
-tar -czf renewlet-backup-$(date +%F).tgz .env docker-compose.yml data
+pnpm check:file-lines
+pnpm check:deploy
+pnpm typecheck
+pnpm --filter @renewlet/client test:run
+pnpm --dir apps/docker-server test
 ```
 
-使用 Docker Compose 升级：
+构建并运行源码 Docker：
 
 ```bash
-sed -i.bak 's#RENEWLET_IMAGE=.*#RENEWLET_IMAGE="zhiyingzzhou/renewlet:0.2.96"#' .env
-docker compose pull
-docker compose up -d
-docker compose logs -f
+cp .env.example .env
+docker compose up -d --build
 ```
 
-当前二进制布局的 Docker release 镜像也可以从页面顶部版本号进入系统更新。旧布局镜像需要先执行一次 `docker compose pull && docker compose up -d`，之后才会开放页面内更新。
-
-## 常用命令
+Cloudflare 本地运行路径：
 
 ```bash
-docker compose ps
-docker compose logs -f
-docker compose down
+pnpm dev:cloudflare
 ```
 
-常用 `.env` 配置：
+## 部署配置
+
+先看[部署总览](docs/deployment.zh-CN.md)，再进入对应运行时的详细说明。完整 Docker 模板在 [.env.example](.env.example)，release 镜像模板在 [deploy/env.example](deploy/env.example)。
+
+### Docker 变量
+
+下面这些变量属于 Docker/PocketBase 运行时：
 
 | 变量 | 用途 |
 | --- | --- |
-| `PORT` | 对外端口，默认 `3000`。 |
-| `RENEWLET_IMAGE` | Docker 镜像，默认 `zhiyingzzhou/renewlet:latest`。 |
-| `TZ` | 容器日志时区。提醒时间按用户设置的时区计算。 |
-| `PB_ENCRYPTION_KEY` | PocketBase 敏感设置加密密钥，部署后不要随意更换。 |
-| `CRON_SECRET` | 外部 Cron 调用 `/api/cron/notifications` 时使用的 Bearer 密钥。 |
-| `RENEWLET_DEMO_MODE` | Docker Demo Mode 开关，默认 `false`。 |
-| `RENEWLET_CUSTOM_HEAD_SCRIPT` | 可选部署者自备外链 `<script>` 注入。默认留空；只建议使用可信自托管 HTTPS 脚本，因为它会运行在 Renewlet 页面内。 |
-| `NOTIFICATION_SCHEDULER_ENABLED` | 内置通知调度器开关，默认 `true`。 |
-| `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | 可选 Docker/Go 上游 HTTP 代理；也支持小写变量名。 |
+| `APP_URL` | 对外 HTTPS 地址，用于找回密码和通知链接。 |
+| `PB_ENCRYPTION_KEY` | 正好 32 个 ASCII 字符；已有数据时必须保留原值。 |
+| `CRON_SECRET` | 外部调用 `/api/cron/notifications` 的 Bearer 密钥。 |
+| `RENEWLET_IMAGE` | release Docker Compose 使用的镜像；源码构建 compose 不读取它。 |
+| `RENEWLET_CUSTOM_HEAD_SCRIPT` | 可选的可信外链脚本，会注入 SPA `<head>`。 |
+| `HTTP_PROXY`、`HTTPS_PROXY`、`NO_PROXY` | 可选 Docker/Go 上游代理；也支持小写 `http_proxy`、`https_proxy`、`no_proxy`。 |
 
-完整 Docker 环境变量模板见 `.env.example`。
+自定义 Head 脚本和 Renewlet 运行在同一个浏览器页面中，可以发起同源带凭据请求。只使用自己控制的脚本；不需要时留空。Cloudflare 部署在 Vite 构建时读取它，它不是 Worker 运行时变量；详见 [Cloudflare 部署说明](docs/cloudflare-workers-deploy.zh-CN.md#配置与安全)。
 
-### Docker 上游代理
+### Cloudflare 变量
 
-如果部署环境访问 Telegram、AI provider、GitHub Release、内置图标索引、WebDAV 或 S3 兼容存储需要代理，可以在 `.env` 中配置标准代理变量：
+自管 GitHub Actions 部署使用 [Cloudflare 部署说明](docs/cloudflare-workers-deploy.zh-CN.md#3-配置-github-actions-secrets) 中的 5 个 repository secret：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`WORKER_NAME`、`D1_DATABASE_ID` 和 `R2_BUCKET_NAME`。Deploy Button 使用向导生成的配置，Wrangler 使用本地 shell 变量。Cloudflare 不使用 Docker 专属的 `PB_ENCRYPTION_KEY`、`CRON_SECRET` 或 `/api/cron/notifications`；通知调度由每分钟一次的 Worker Cron Trigger 执行。
 
-```env
-HTTP_PROXY="http://host.docker.internal:7890"
-HTTPS_PROXY="http://host.docker.internal:7890"
-NO_PROXY="localhost,127.0.0.1,.local"
-```
+## 文档入口
 
-代理变量只影响 Docker/Go 服务端主动发起的 HTTP(S) 上游请求，不影响 SMTP、浏览器直连图片或 Cloudflare Worker 部署。容器内的 `127.0.0.1` / `localhost` 指向容器自身；如果代理运行在宿主机，请填写容器可访问的宿主机地址，并重建容器让环境变量生效：
-
-```bash
-docker compose up -d --force-recreate
-```
-
-Go 同时支持小写变量名 `http_proxy`、`https_proxy` 和 `no_proxy`。
-
-### 自定义 Head 脚本
-
-Renewlet 默认不注入任何外部脚本。配置 `RENEWLET_CUSTOM_HEAD_SCRIPT` 后，Renewlet 会向 SPA `<head>` 注入一个部署者自备的外部 `<script>` 标签：
-
-```env
-RENEWLET_CUSTOM_HEAD_SCRIPT='<script defer src="https://cdn.example.com/widget.js" data-host-url="https://api.example.com/widget"></script>'
-```
-
-Renewlet 只接受单个带 `src`、无内联内容的外链 script。脚本 origin 会自动加入 `script-src` 和 `connect-src`；如果提供 `data-host-url`，该 origin 也会加入 `connect-src`。
-
-请把这个配置视为高信任部署边界。注入脚本和 Renewlet 运行在同一个浏览器页面中。它读不到 HttpOnly session cookie，但同源脚本仍可读取 CSRF cookie，并以当前浏览器 session 发起带凭据请求。优先使用你完全控制的自托管 HTTPS 脚本；不需要时保持 `RENEWLET_CUSTOM_HEAD_SCRIPT` 为空。
-
-Docker/Go 部署在运行时注入，修改环境变量后只需重启 Renewlet。Cloudflare Static Assets 在构建时读取该变量并注入，修改后需要重新构建和部署。
-
-## 截图
-
-<table>
-  <tr>
-    <td width="50%">
-      <strong>AI 识别订阅</strong><br>
-      <img src="./docs/screenshots/renewlet-ai-recognition-zh.png" alt="Renewlet 中文 AI 识别订阅弹窗，展示从文本内容生成可编辑订阅草稿前的输入态">
-    </td>
-    <td width="50%">
-      <strong>公开订阅状态页</strong><br>
-      <img src="./docs/screenshots/renewlet-public-status-zh.png" alt="Renewlet 中文公开订阅状态页，展示公开订阅汇总、价格和订阅卡片">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <strong>订阅清单</strong><br>
-      <img src="./docs/screenshots/renewlet-subscriptions-zh.png" alt="Renewlet 中文订阅清单，展示筛选、标签、状态和服务 Logo">
-    </td>
-    <td width="50%">
-      <strong>统计分析</strong><br>
-      <img src="./docs/screenshots/renewlet-statistics-zh.png" alt="Renewlet 中文统计页面，展示预算、分类支出和付款方式图表">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <strong>续费日历</strong><br>
-      <img src="./docs/screenshots/renewlet-calendar-zh.png" alt="Renewlet 中文续费日历，展示月度续费事件和预计支出">
-    </td>
-    <td width="50%">
-      <strong>通知设置</strong><br>
-      <img src="./docs/screenshots/renewlet-notifications-zh.png" alt="Renewlet 中文通知设置，展示通知渠道和邮件配置">
-    </td>
-  </tr>
-</table>
-
-### H5 移动端
-
-<table>
-  <tr>
-    <td width="50%">
-      <strong>移动端订阅列表</strong><br>
-      <img src="./docs/screenshots/renewlet-subscriptions-h5-zh.png" alt="Renewlet 中文 H5 订阅列表，展示移动端筛选区、订阅卡片、Logo、价格和标签">
-    </td>
-    <td width="50%">
-      <strong>移动端通知方式</strong><br>
-      <img src="./docs/screenshots/renewlet-notifications-h5-zh.png" alt="Renewlet 中文 H5 通知方式，展示邮件通知渠道和 SMTP 邮件配置">
-    </td>
-  </tr>
-</table>
+- [部署总览](docs/deployment.zh-CN.md)
+- [Docker 部署](docs/docker-deploy.zh-CN.md)
+- [Cloudflare Workers 部署](docs/cloudflare-workers-deploy.zh-CN.md)
+- [Hermes 接入](docs/hermes-integration.md)
+- [贡献指南](CONTRIBUTING.md)
 
 ## 贡献
 
-欢迎提交 issue、文档修正、测试或 pull request。较大的变更请先开 issue，说明目标、使用场景和大致方案。
+大型改动先开 issue，写清用户问题、受影响的运行时和验证命令。欢迎文档修正和范围清楚的 PR。
 
 ## 许可证
 
-Renewlet 基于 [MIT License](LICENSE) 开源。
+Renewlet 使用 [MIT License](LICENSE) 发布。
+
+## Release 镜像示例
+
+在实际 `.env` 中只保留下面两行里的一个；Docker Hub 和 GHCR 是二选一，不能同时作为两个设置。这里保留两行，是因为 release 准备脚本会分别更新两个 registry 的镜像引用。当前仓库版本为 `0.2.96`：
+
+```env
+RENEWLET_IMAGE="zhiyingzzhou/renewlet:0.2.96"
+RENEWLET_IMAGE="ghcr.io/zhiyingzzhou/renewlet:0.2.96"
+```
