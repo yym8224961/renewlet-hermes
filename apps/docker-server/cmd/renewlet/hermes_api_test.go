@@ -14,6 +14,9 @@ func TestHermesTokenAndTransactionLifecycle(t *testing.T) {
 	}
 	registerRecordHooks(app)
 	user, sessionToken := createRouteTestUser(t, app, "hermes-api")
+	subscription := createRouteTestSubscription(t, app, user.Id, map[string]interface{}{
+		"name": "Example Subscription",
+	})
 
 	invalidCreate := serveTestRequest(t, app, http.MethodPost, "/api/app/hermes-tokens", `{"name":"Hermes","plainToken":"leak"}`, sessionToken)
 	if invalidCreate.Code != http.StatusBadRequest {
@@ -45,7 +48,16 @@ func TestHermesTokenAndTransactionLifecycle(t *testing.T) {
 	}
 
 	bearer := "Bearer " + created.PlainToken
-	payload := `{"type":"expense","amount":"19.90","currency":"CNY","occurredAt":"2026-08-09T12:00:00Z","category":"software","merchant":"Example","tags":["agent"],"idempotencyKey":"msg:test:1"}`
+	subscriptions := serveTestRequest(t, app, http.MethodGet, "/api/hermes/v1/subscriptions?query=Example", "", bearer)
+	if subscriptions.Code != http.StatusOK || !strings.Contains(subscriptions.Body.String(), subscription.Id) || !strings.Contains(subscriptions.Body.String(), `"name":"Example Subscription"`) {
+		t.Fatalf("expected minimal subscription candidate, got %d: %s", subscriptions.Code, subscriptions.Body.String())
+	}
+	for _, privateField := range []string{`"notes"`, `"website"`, `"tags"`} {
+		if strings.Contains(subscriptions.Body.String(), privateField) {
+			t.Fatalf("subscription candidate leaked %s: %s", privateField, subscriptions.Body.String())
+		}
+	}
+	payload := `{"type":"expense","amount":"19.90","currency":"CNY","occurredAt":"2026-08-09T12:00:00Z","category":"software","merchant":"Example","subscriptionId":"` + subscription.Id + `","tags":["agent"],"idempotencyKey":"msg:test:1"}`
 	transactionCreate := serveTestRequest(t, app, http.MethodPost, "/api/hermes/v1/transactions", payload, bearer)
 	if transactionCreate.Code != http.StatusCreated {
 		t.Fatalf("expected transaction create 201, got %d: %s", transactionCreate.Code, transactionCreate.Body.String())
@@ -68,6 +80,10 @@ func TestHermesTokenAndTransactionLifecycle(t *testing.T) {
 	transactions := serveTestRequest(t, app, http.MethodGet, "/api/hermes/v1/transactions", "", bearer)
 	if transactions.Code != http.StatusOK || !strings.Contains(transactions.Body.String(), transactionID) {
 		t.Fatalf("expected transaction list to contain created item, got %d: %s", transactions.Code, transactions.Body.String())
+	}
+	linked := serveTestRequest(t, app, http.MethodGet, "/api/app/transactions?subscriptionId="+subscription.Id, "", sessionToken)
+	if linked.Code != http.StatusOK || !strings.Contains(linked.Body.String(), transactionID) || !strings.Contains(linked.Body.String(), `"total":1`) {
+		t.Fatalf("expected authenticated subscription filter to return the linked charge, got %d: %s", linked.Code, linked.Body.String())
 	}
 
 	removedRoute := serveTestRequest(t, app, http.MethodGet, "/api/public/v1/me", "", bearer)

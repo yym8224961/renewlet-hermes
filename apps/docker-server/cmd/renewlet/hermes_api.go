@@ -34,6 +34,20 @@ type hermesTransactionCreateRequest struct {
 	IdempotencyKey string   `json:"idempotencyKey"`
 }
 
+type hermesSubscriptionOption struct {
+	ID              string  `json:"id"`
+	Name            string  `json:"name"`
+	Price           string  `json:"price"`
+	Currency        string  `json:"currency"`
+	PaymentMethod   *string `json:"paymentMethod"`
+	NextBillingDate string  `json:"nextBillingDate"`
+	Status          string  `json:"status"`
+}
+
+type hermesSubscriptionOptionsResponse struct {
+	Subscriptions []hermesSubscriptionOption `json:"subscriptions"`
+}
+
 func apiTokenHasScope(scopes []string, required string) bool {
 	for _, scope := range scopes {
 		if scope == required {
@@ -77,6 +91,49 @@ func hermesAuthError(e *core.RequestEvent, err error) error {
 		return e.InternalServerError(serverText(requestLocale(e.Request), "common.internalError"), err)
 	}
 	return apiErrorJSON(e, http.StatusUnauthorized, "HERMES_UNAUTHORIZED", serverText(requestLocale(e.Request), "auth.loginRequired"), nil)
+}
+
+func handleHermesSubscriptionOptions(app core.App, e *core.RequestEvent) error {
+	userID, err := authenticateHermesRequest(app, e, hermesTransactionsReadScope)
+	if err != nil {
+		return hermesAuthError(e, err)
+	}
+	limit := 20
+	if value := strings.TrimSpace(e.Request.URL.Query().Get("limit")); value != "" {
+		parsed, parseErr := strconv.Atoi(value)
+		if parseErr != nil || parsed < 1 || parsed > 50 {
+			return e.BadRequestError("INVALID_LIMIT", parseErr)
+		}
+		limit = parsed
+	}
+	query := strings.TrimSpace(e.Request.URL.Query().Get("query"))
+	if len([]rune(query)) > 120 {
+		return e.BadRequestError("INVALID_QUERY", nil)
+	}
+	filter := "user = {:user}"
+	params := dbx.Params{"user": userID}
+	if query != "" {
+		filter += " && name ~ {:query}"
+		params["query"] = query
+	}
+	rows, err := app.FindRecordsByFilter("subscriptions", filter, "-pinned,name,id", limit, 0, params)
+	if err != nil {
+		return e.InternalServerError("SUBSCRIPTIONS_LIST_FAILED", err)
+	}
+	items := make([]hermesSubscriptionOption, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, hermesSubscriptionOption{
+			ID:              row.Id,
+			Name:            row.GetString("name"),
+			Price:           row.GetString("price"),
+			Currency:        row.GetString("currency"),
+			PaymentMethod:   optionalRecordString(row, "paymentMethod"),
+			NextBillingDate: row.GetString("nextBillingDate"),
+			Status:          row.GetString("status"),
+		})
+	}
+	setPublicAPIHeaders(e.Response.Header())
+	return apiSuccessJSON(e, http.StatusOK, hermesSubscriptionOptionsResponse{Subscriptions: items})
 }
 
 func handleHermesTransactionsList(app core.App, e *core.RequestEvent) error {

@@ -5,6 +5,8 @@ import {
   hermesTokenPlainSchema,
   hermesTokenSchema,
   hermesTokensListPayloadSchema,
+  hermesSubscriptionOptionsPayloadSchema,
+  hermesSubscriptionOptionsQuerySchema,
   hermesTransactionCreateBodySchema,
   hermesTransactionPayloadSchema,
   hermesTransactionUpdateBodySchema,
@@ -29,6 +31,16 @@ import {
   toTransactionRow,
 } from "./transactions";
 import type { ApiTokenRow, Env, TransactionRow } from "./types";
+
+interface HermesSubscriptionOptionRow {
+  id: string;
+  name: string;
+  price: string;
+  currency: string;
+  payment_method: string | null;
+  next_billing_date: string;
+  status: string;
+}
 
 const TOKEN_PREFIX = "rlh_";
 const TOKEN_PREFIX_LENGTH = 12;
@@ -123,6 +135,29 @@ export async function hermesListTransactions(request: Request, env: Env): Promis
     transactions: rows.map(toApiTransaction),
     nextCursor: result.results.length > query.limit ? encodeTransactionCursor(rows.at(-1)!) : null,
     total: count?.count ?? 0,
+  }));
+}
+
+export async function hermesListSubscriptionOptions(request: Request, env: Env): Promise<Response> {
+  const auth = await requireHermesScope(request, env, "transactions:read");
+  const url = new URL(request.url);
+  const query = hermesSubscriptionOptionsQuerySchema.parse(Object.fromEntries(url.searchParams));
+  const search = query.query?.trim() ?? "";
+  const result = search
+    ? await env.DB.prepare(`SELECT id, name, price, currency, payment_method, next_billing_date, status FROM subscriptions WHERE user_id = ? AND name LIKE ? ORDER BY pinned DESC, name ASC, id ASC LIMIT ?`)
+      .bind(auth.userId, `%${search}%`, query.limit).all<HermesSubscriptionOptionRow>()
+    : await env.DB.prepare(`SELECT id, name, price, currency, payment_method, next_billing_date, status FROM subscriptions WHERE user_id = ? ORDER BY pinned DESC, name ASC, id ASC LIMIT ?`)
+      .bind(auth.userId, query.limit).all<HermesSubscriptionOptionRow>();
+  return noStore(hermesSubscriptionOptionsPayloadSchema.parse({
+    subscriptions: result.results.map((row) => ({
+      id: row.id,
+      name: row.name,
+      price: row.price,
+      currency: row.currency,
+      paymentMethod: row.payment_method,
+      nextBillingDate: row.next_billing_date,
+      status: row.status,
+    })),
   }));
 }
 

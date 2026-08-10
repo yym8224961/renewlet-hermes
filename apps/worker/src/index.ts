@@ -79,6 +79,7 @@ import {
   hermesCreateTransaction,
   hermesDeleteTransaction,
   hermesListTransactions,
+  hermesListSubscriptionOptions,
   hermesUpdateTransaction,
   listHermesTokens,
 } from "./hermes-api";
@@ -326,6 +327,9 @@ defineRoute(publicRoutes, "/status/:token/assets/:assetId", {
 app.route("/api/public", publicRoutes);
 
 const hermesRoutes = newAppRouter();
+defineRoute(hermesRoutes, "/v1/subscriptions", {
+  GET: (context) => hermesListSubscriptionOptions(context.req.raw, context.env),
+});
 defineRoute(hermesRoutes, "/v1/transactions", {
   GET: (context) => hermesListTransactions(context.req.raw, context.env),
   POST: (context) => hermesCreateTransaction(context.req.raw, context.env),

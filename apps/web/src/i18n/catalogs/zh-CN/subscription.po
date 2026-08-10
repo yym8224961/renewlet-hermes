@@ -579,6 +579,11 @@ msgid "subscription.addToCalendarExpiryDescription"
 msgstr "为「{name}」创建单独日历订阅，只同步这次服务到期。"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:657
+msgid "transaction.recordChargeDescription"
+msgstr "为「{name}」补记一笔已经发生的扣款。"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:11
 msgid "subscription.addToCalendarEventDate"
 msgstr "事件日期"
@@ -709,6 +714,11 @@ msgid "subscription.dialogEditSubmit"
 msgstr "保存修改"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:662
+msgid "transaction.actualChargeBoundary"
+msgstr "保存后会生成实际流水，但不会推进订阅日期；续费日期仍由订阅流程单独管理。"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:398
 msgid "import.logoEdit"
 msgstr "修改 Logo"
@@ -792,6 +802,11 @@ msgstr "共 {count} 个订阅"
 #: src/i18n/descriptors/subscription.ts:613
 msgid "dashboard.totalSubscriptions"
 msgstr "共 {count} 个订阅"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:654
+msgid "transaction.subscriptionChargeCount"
+msgstr "共 {count} 笔关联流水"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:268
@@ -1149,6 +1164,11 @@ msgid "subscription.costSharing.memberNotePlaceholder"
 msgstr "备注"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:660
+msgid "transaction.note"
+msgstr "备注"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:53
 msgid "subscription.addToCalendar.description.notes"
 msgstr "备注：{notes}"
@@ -1207,6 +1227,21 @@ msgstr "完成"
 #: src/i18n/descriptors/subscription.ts:611
 msgid "dashboard.realTimeRates"
 msgstr "实时汇率换算 ({currency})"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:650
+msgid "transaction.subscriptionCharges"
+msgstr "实际扣款"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:663
+msgid "transaction.chargeRecorded"
+msgstr "实际扣款已记录"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:658
+msgid "transaction.amount"
+msgstr "实际金额"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:97
@@ -1567,6 +1602,21 @@ msgstr "手动续订"
 #: src/i18n/descriptors/subscription.ts:227
 msgid "subscriptions.renewalFilter.manual"
 msgstr "手动续订"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:659
+msgid "transaction.occurredAt"
+msgstr "扣款时间"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:655
+msgid "transaction.loadFailed"
+msgstr "扣款流水加载失败，请稍后重试。"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:664
+msgid "transaction.chargeRecordFailed"
+msgstr "扣款记录失败，请稍后重试"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:80
@@ -2814,6 +2864,16 @@ msgid "subscription.addToCalendarRegenerateFailed"
 msgstr "订阅链接重新生成失败"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:656
+msgid "transaction.recordChargeTitle"
+msgstr "记录实际扣款"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:652
+msgid "transaction.recordCharge"
+msgstr "记录扣款"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:642
 msgid "calendar.visit"
 msgstr "访问"
@@ -2902,6 +2962,11 @@ msgstr "读取输入"
 #: src/i18n/descriptors/subscription.ts:308
 msgid "subscriptions.emptyFiltered"
 msgstr "调整搜索或筛选条件后再试。"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:661
+msgid "transaction.notePlaceholder"
+msgstr "账单号、优惠或差额说明（可选）"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:77
@@ -3024,9 +3089,19 @@ msgid "aiRecognition.blockingWarnings"
 msgstr "还有 AI 无法确认的价格、币种、周期或日期；请先在草稿中修正并重新生成预览。"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:653
+msgid "transaction.noSubscriptionCharges"
+msgstr "还没有已确认的实际扣款。"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:600
 msgid "statistics.trendDetailsEmpty"
 msgstr "这个月份暂无订阅明细"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:651
+msgid "transaction.subscriptionChargesHelp"
+msgstr "这里只显示已经发生并与该订阅关联的流水。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:516

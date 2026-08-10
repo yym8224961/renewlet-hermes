@@ -579,6 +579,11 @@ msgid "subscription.addToCalendarExpiryDescription"
 msgstr "Create a separate calendar subscription for “{name}” that only syncs this service expiry."
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:657
+msgid "transaction.recordChargeDescription"
+msgstr "Record a charge that has already occurred for “{name}”."
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:11
 msgid "subscription.addToCalendarEventDate"
 msgstr "Event date"
@@ -709,6 +714,11 @@ msgid "subscription.dialogEditSubmit"
 msgstr "Save changes"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:662
+msgid "transaction.actualChargeBoundary"
+msgstr "Saving creates an actual transaction but does not advance the subscription date; renewal scheduling remains separate."
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:398
 msgid "import.logoEdit"
 msgstr "Edit Logo"
@@ -792,6 +802,11 @@ msgstr "{count} subscriptions"
 #: src/i18n/descriptors/subscription.ts:613
 msgid "dashboard.totalSubscriptions"
 msgstr "{count} subscriptions total"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:654
+msgid "transaction.subscriptionChargeCount"
+msgstr "{count} linked transactions"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:268
@@ -1149,6 +1164,11 @@ msgid "subscription.costSharing.memberNotePlaceholder"
 msgstr "Note"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:660
+msgid "transaction.note"
+msgstr "Note"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:53
 msgid "subscription.addToCalendar.description.notes"
 msgstr "Notes: {notes}"
@@ -1207,6 +1227,21 @@ msgstr "Done"
 #: src/i18n/descriptors/subscription.ts:611
 msgid "dashboard.realTimeRates"
 msgstr "Live exchange rates ({currency})"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:650
+msgid "transaction.subscriptionCharges"
+msgstr "Actual charges"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:663
+msgid "transaction.chargeRecorded"
+msgstr "Actual charge recorded"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:658
+msgid "transaction.amount"
+msgstr "Actual amount"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:97
@@ -1567,6 +1602,21 @@ msgstr "Manual renewal"
 #: src/i18n/descriptors/subscription.ts:227
 msgid "subscriptions.renewalFilter.manual"
 msgstr "Manual renewal"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:659
+msgid "transaction.occurredAt"
+msgstr "Charge time"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:655
+msgid "transaction.loadFailed"
+msgstr "Could not load charge transactions. Try again later."
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:664
+msgid "transaction.chargeRecordFailed"
+msgstr "Could not record the charge. Try again later."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:80
@@ -2814,6 +2864,16 @@ msgid "subscription.addToCalendarRegenerateFailed"
 msgstr "Failed to regenerate subscription link"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:656
+msgid "transaction.recordChargeTitle"
+msgstr "Record actual charge"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:652
+msgid "transaction.recordCharge"
+msgstr "Record charge"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:642
 msgid "calendar.visit"
 msgstr "Visit"
@@ -2902,6 +2962,11 @@ msgstr "Reading input"
 #: src/i18n/descriptors/subscription.ts:308
 msgid "subscriptions.emptyFiltered"
 msgstr "Adjust your search or filters and try again."
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:661
+msgid "transaction.notePlaceholder"
+msgstr "Invoice number, discount, or difference (optional)"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:77
@@ -3024,9 +3089,19 @@ msgid "aiRecognition.blockingWarnings"
 msgstr "AI still could not confirm a price, currency, billing cycle, or date. Fix the draft first, then generate the preview again."
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:653
+msgid "transaction.noSubscriptionCharges"
+msgstr "No confirmed actual charges yet."
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:600
 msgid "statistics.trendDetailsEmpty"
 msgstr "No subscription details for this month"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/subscription.ts:651
+msgid "transaction.subscriptionChargesHelp"
+msgstr "Only transactions that have occurred and are linked to this subscription appear here."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:516

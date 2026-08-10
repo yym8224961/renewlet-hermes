@@ -4,9 +4,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { assertDateOnly } from "@/lib/time/date-only";
 import type { Subscription } from "@/types/subscription";
+import type { ApiTransaction } from "@renewlet/shared/schemas/transactions";
 import { SubscriptionDetailDialog } from "./subscription-detail-dialog";
 
 const mocks = vi.hoisted(() => ({
+  createTransaction: vi.fn(),
+  subscriptionTransactions: {
+    data: { transactions: [] as ApiTransaction[], total: 0 },
+    isLoading: false,
+    isError: false,
+  },
   categories: [
     {
       id: "developer-tools",
@@ -23,6 +30,14 @@ const mocks = vi.hoisted(() => ({
       icon: "/icons/payment-methods/credit_card.svg",
     },
   ],
+}));
+
+vi.mock("@/hooks/use-transactions", () => ({
+  useSubscriptionTransactions: () => mocks.subscriptionTransactions,
+  useCreateTransaction: () => ({
+    mutateAsync: mocks.createTransaction,
+    isPending: false,
+  }),
 }));
 
 vi.mock("@/contexts/CustomConfigContext", () => ({
@@ -148,6 +163,12 @@ function mockMobile(matches = true) {
 describe("SubscriptionDetailDialog", () => {
   afterEach(() => {
     Reflect.deleteProperty(window, "matchMedia");
+    mocks.createTransaction.mockReset();
+    mocks.subscriptionTransactions = {
+      data: { transactions: [], total: 0 },
+      isLoading: false,
+      isError: false,
+    };
   });
 
   it("renders website, notes, payment method, tags, and inherited reminder in the read-only detail view", () => {
@@ -240,6 +261,64 @@ describe("SubscriptionDetailDialog", () => {
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onEditSubscription).toHaveBeenCalledWith(baseSubscription);
+  });
+
+  it("shows linked actual charges without treating the subscription schedule as a transaction", () => {
+    mocks.subscriptionTransactions = {
+      data: {
+        total: 1,
+        transactions: [{
+          id: "txn-1",
+          type: "expense",
+          amount: "149",
+          currency: "USD",
+          occurredAt: "2026-05-16T08:30:00.000Z",
+          category: "developer-tools",
+          merchant: "Fastmail",
+          paymentMethod: "credit_card",
+          subscriptionId: "sub-1",
+          note: null,
+          tags: ["subscription-charge"],
+          source: "hermes",
+          sourceRef: null,
+          idempotencyKey: "message:1",
+          createdAt: "2026-05-16T08:30:00.000Z",
+          updatedAt: "2026-05-16T08:30:00.000Z",
+        }],
+      },
+      isLoading: false,
+      isError: false,
+    };
+
+    renderDetailDialog();
+
+    const dialog = screen.getByRole("dialog", { name: "Fastmail" });
+    expect(within(dialog).getByText("实际扣款")).toBeInTheDocument();
+    expect(within(dialog).getByText("−US$149")).toBeInTheDocument();
+    expect(within(dialog).getByText("共 1 笔关联流水")).toBeInTheDocument();
+  });
+
+  it("records a confirmed charge with the subscription link and does not renew the subscription", async () => {
+    const onOpenChange = vi.fn();
+    mocks.createTransaction.mockResolvedValue({ id: "txn-created" });
+    renderDetailDialog({ onOpenChange });
+
+    fireEvent.click(screen.getByRole("button", { name: "记录扣款" }));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    const chargeDialog = screen.getByRole("dialog", { name: "记录实际扣款" });
+    expect(within(chargeDialog).getByLabelText("实际金额")).toHaveValue("159");
+    fireEvent.submit(within(chargeDialog).getByRole("button", { name: "记录扣款" }).closest("form")!);
+
+    await vi.waitFor(() => expect(mocks.createTransaction).toHaveBeenCalledWith(expect.objectContaining({
+      type: "expense",
+      amount: "159",
+      currency: "USD",
+      merchant: "Fastmail",
+      paymentMethod: "credit_card",
+      subscriptionId: "sub-1",
+      source: "web",
+    })));
   });
 
   it("uses a compact desktop footer for detail actions", () => {

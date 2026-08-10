@@ -52,6 +52,11 @@ vi.mock("@/hooks/use-settings", () => ({
   }),
 }));
 
+vi.mock("@/hooks/use-transactions", () => ({
+  useCreateTransaction: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useSubscriptionTransactions: () => ({ data: [], error: null, isLoading: false }),
+}));
+
 vi.mock("@/hooks/use-calendar-feed", () => ({
   useCreateSubscriptionCalendarFeed: () => ({
     isPending: false,

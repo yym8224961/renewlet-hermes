@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { apiSuccessResponseSchema } from "./api";
 import { okResponseSchema } from "./common";
+import { SUBSCRIPTION_STATUSES } from "../runtime";
 import {
   transactionCreateBodySchema,
   transactionPayloadSchema,
@@ -46,7 +47,26 @@ export const hermesTransactionPayloadSchema = transactionPayloadSchema;
 export const hermesTransactionResponseSchema = apiSuccessResponseSchema(hermesTransactionPayloadSchema);
 export const hermesTransactionDeleteResponseSchema = okResponseSchema;
 
+export const hermesSubscriptionOptionsQuerySchema = z.object({
+  query: z.string().trim().max(120).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+}).strict();
+export const hermesSubscriptionOptionSchema = z.object({
+  id: z.string().trim().min(1),
+  name: z.string().trim().min(1),
+  price: z.string().trim().min(1),
+  currency: z.string().trim().regex(/^[A-Z]{3}$/),
+  paymentMethod: z.string().nullable(),
+  nextBillingDate: z.string().trim().min(1),
+  status: z.enum(SUBSCRIPTION_STATUSES),
+}).strict();
+export const hermesSubscriptionOptionsPayloadSchema = z.object({
+  subscriptions: z.array(hermesSubscriptionOptionSchema),
+}).strict();
+export const hermesSubscriptionOptionsResponseSchema = apiSuccessResponseSchema(hermesSubscriptionOptionsPayloadSchema);
+
 export type HermesScope = z.infer<typeof hermesScopeSchema>;
 export type HermesToken = z.infer<typeof hermesTokenSchema>;
 export type HermesTransactionCreateBody = z.infer<typeof hermesTransactionCreateBodySchema>;
 export type HermesTransactionUpdateBody = z.infer<typeof hermesTransactionUpdateBodySchema>;
+export type HermesSubscriptionOption = z.infer<typeof hermesSubscriptionOptionSchema>;

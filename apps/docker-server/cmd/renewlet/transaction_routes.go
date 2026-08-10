@@ -73,7 +73,41 @@ func handleTransactionsList(app core.App, e *core.RequestEvent) error {
 		}
 		limit = parsed
 	}
-	rows, err := app.FindRecordsByFilter("transactions", "user = {:user}", "-occurredAt,-id", limit, 0, dbx.Params{"user": e.Auth.Id})
+	filterParts := []string{"user = {:user}"}
+	countParts := []string{"[[user]] = {:user}"}
+	params := dbx.Params{"user": e.Auth.Id}
+	for _, item := range []struct {
+		query string
+		field string
+	}{
+		{query: "type", field: "type"},
+		{query: "category", field: "category"},
+		{query: "currency", field: "currency"},
+		{query: "subscriptionId", field: "subscription"},
+	} {
+		if value := strings.TrimSpace(e.Request.URL.Query().Get(item.query)); value != "" {
+			params[item.query] = value
+			filterParts = append(filterParts, item.field+" = {:"+item.query+"}")
+			countParts = append(countParts, "[["+item.field+"]] = {:"+item.query+"}")
+		}
+	}
+	for _, item := range []struct {
+		query    string
+		operator string
+	}{
+		{query: "from", operator: ">="},
+		{query: "to", operator: "<="},
+	} {
+		if value := strings.TrimSpace(e.Request.URL.Query().Get(item.query)); value != "" {
+			if _, err := time.Parse(time.RFC3339, value); err != nil {
+				return e.BadRequestError("INVALID_TRANSACTION_RANGE", err)
+			}
+			params[item.query] = value
+			filterParts = append(filterParts, "occurredAt "+item.operator+" {:"+item.query+"}")
+			countParts = append(countParts, "[[occurredAt]] "+item.operator+" {:"+item.query+"}")
+		}
+	}
+	rows, err := app.FindRecordsByFilter("transactions", strings.Join(filterParts, " && "), "-occurredAt,-id", limit, 0, params)
 	if err != nil {
 		return e.InternalServerError("TRANSACTIONS_LIST_FAILED", err)
 	}
@@ -81,7 +115,7 @@ func handleTransactionsList(app core.App, e *core.RequestEvent) error {
 	for _, row := range rows {
 		items = append(items, transactionAPIFromRecord(row))
 	}
-	total, err := app.CountRecords("transactions", dbx.HashExp{"user": e.Auth.Id})
+	total, err := app.CountRecords("transactions", dbx.NewExp(strings.Join(countParts, " AND "), params))
 	if err != nil {
 		return e.InternalServerError("TRANSACTIONS_COUNT_FAILED", err)
 	}

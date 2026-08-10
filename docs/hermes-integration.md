@@ -20,6 +20,7 @@ The skill asks for the non-secret Renewlet deployment URL and default currency t
 - Hermes credentials start with `rlh_`; legacy `rlt_` Public API tokens cannot access these routes.
 - Scopes are fixed to `transactions:read` and `transactions:write`.
 - Hermes cannot access login sessions, settings, user management, or modify subscriptions.
+- Hermes may query a minimal, read-only list of subscription candidates solely to link a reported charge. The response excludes notes, tags, URLs, and other subscription details.
 - Every Hermes-created transaction requires an idempotency key.
 - The server fixes `source` to `hermes`; callers cannot impersonate bank/import sources.
 - Subscription renewal never creates a transaction.
@@ -27,10 +28,13 @@ The skill asks for the non-secret Renewlet deployment URL and default currency t
 ## Routes used by the skill
 
 ```text
+GET    /api/hermes/v1/subscriptions?query={name}&limit={1..50}
 GET    /api/hermes/v1/transactions
 POST   /api/hermes/v1/transactions
 PATCH  /api/hermes/v1/transactions/{id}
 DELETE /api/hermes/v1/transactions/{id}
 ```
+
+The subscription candidate route requires `transactions:read` and returns only `id`, `name`, `price`, `currency`, `paymentMethod`, `nextBillingDate`, and `status`. It cannot create, update, renew, or delete a subscription.
 
 These routes are an implementation boundary for the bundled skill, not a general-purpose OpenAPI product surface.

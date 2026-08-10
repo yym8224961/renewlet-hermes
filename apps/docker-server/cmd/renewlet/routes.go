@@ -51,6 +51,7 @@ func registerRoutes(app core.App, router *router.Router[*core.RequestEvent]) {
 	})
 	api.GET("/api/public/status/{token}", func(e *core.RequestEvent) error { return handlePublicStatusRead(app, e) })
 	api.GET("/api/public/status/{token}/assets/{assetId}", func(e *core.RequestEvent) error { return handlePublicStatusAssetRead(app, e) })
+	api.GET("/api/hermes/v1/subscriptions", func(e *core.RequestEvent) error { return handleHermesSubscriptionOptions(app, e) })
 	api.GET("/api/hermes/v1/transactions", func(e *core.RequestEvent) error { return handleHermesTransactionsList(app, e) })
 	api.POST("/api/hermes/v1/transactions", func(e *core.RequestEvent) error { return handleHermesTransactionCreate(app, e) })
 	api.PATCH("/api/hermes/v1/transactions/{id}", func(e *core.RequestEvent) error { return handleHermesTransactionUpdate(app, e) })

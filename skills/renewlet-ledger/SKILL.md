@@ -43,7 +43,7 @@ $HERMES_HOME/skills/renewlet-ledger/scripts/renewlet_ledger.py
 
 1. Extract the actual transaction facts: `type`, non-negative decimal `amount`, three-letter currency, occurrence time, category, optional merchant/payment method/note/tags/subscription link.
 2. Default `type` to `expense` only when the user's wording clearly describes a payment. Use `refund` for money returned from an earlier purchase and `income` for other money received.
-3. Use the configured `renewlet.currency` when currency is omitted. Do not guess an amount, merchant, or subscription link.
+3. Use the configured `renewlet.currency` when currency is omitted. Do not guess an amount, merchant, or subscription link. If the user names a subscription, query the minimal subscription candidate route first. Use its ID only when there is one exact, unambiguous match; otherwise ask the user which subscription they mean.
 4. Convert relative time in the user's locale/time zone to an ISO 8601 instant. If no time is stated, use the message time.
 5. Create one stable idempotency key per source message, preferably `gateway:<platform>:<message-id>`. If no message ID exists, generate one UUID once and reuse it for every retry of the same write.
 6. Run the client with `python3`, passing the resolved base URL through `--base-url`. Example:
@@ -60,6 +60,14 @@ python3 "$HERMES_HOME/skills/renewlet-ledger/scripts/renewlet_ledger.py" \
 8. Reply with a compact confirmation containing type, amount/currency, merchant or category, and occurrence time. Never expose the credential or raw authorization headers.
 
 ## Other Operations
+
+Find subscription candidates before recording a named subscription charge:
+
+```bash
+python3 "$HERMES_HOME/skills/renewlet-ledger/scripts/renewlet_ledger.py" --base-url "BASE_URL" subscriptions --query "Netflix"
+```
+
+This lookup is read-only and returns only the fields needed to identify and link an actual charge. It must not be used to infer that a renewal was paid.
 
 List recent transactions:
 
@@ -86,7 +94,8 @@ Extract visible facts first. If the amount, direction, or timestamp is uncertain
 ## Pitfalls
 
 - Never create a transaction merely because a subscription became due or Renewlet advanced its renewal date.
-- Never use the removed generic OpenAPI/Public API paths. All calls go to `/api/hermes/v1/transactions`.
+- Never use the removed generic OpenAPI/Public API paths. All calls go to `/api/hermes/v1/transactions` and the minimal read-only `/api/hermes/v1/subscriptions` candidate route.
+- Never select the first fuzzy subscription match. Link only a unique exact match or a subscription the user explicitly disambiguates.
 - Never silently convert currencies or turn refunds into negative expenses. Amounts remain non-negative strings and direction lives in `type`.
 - Never control `source`; the server always records Hermes writes as `hermes`.
 - A 401/403 means the credential is missing, revoked, or lacks scope. Tell the user to create a new Hermes credential in Renewlet Settings; do not ask them to paste it into chat.

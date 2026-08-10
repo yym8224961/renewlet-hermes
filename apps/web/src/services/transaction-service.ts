@@ -5,11 +5,18 @@ import {
   transactionsListResponseSchema,
   type ApiTransaction,
   type TransactionCreateBody,
+  type TransactionsListQuery,
 } from "@renewlet/shared/schemas/transactions";
 
+export type TransactionListFilters = Pick<TransactionsListQuery, "type" | "category" | "currency" | "subscriptionId" | "from" | "to">;
+
 export const transactionService = {
-  async list(): Promise<{ transactions: ApiTransaction[]; total: number }> {
-    const data = await apiFetch("/api/app/transactions?limit=100", transactionsListResponseSchema);
+  async list(filters: TransactionListFilters = {}): Promise<{ transactions: ApiTransaction[]; total: number }> {
+    const params = new URLSearchParams({ limit: "100" });
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) params.set(key, value);
+    }
+    const data = await apiFetch(`/api/app/transactions?${params.toString()}`, transactionsListResponseSchema);
     return { transactions: data.transactions, total: data.total };
   },
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hermesTokenPlainSchema, hermesTransactionCreateBodySchema, hermesScopesSchema } from "./hermes";
+import { hermesSubscriptionOptionSchema, hermesTokenPlainSchema, hermesTransactionCreateBodySchema, hermesScopesSchema } from "./hermes";
 
 describe("Hermes integration contract", () => {
   it("uses a dedicated token namespace", () => {
@@ -21,5 +21,14 @@ describe("Hermes integration contract", () => {
     expect(hermesTransactionCreateBodySchema.safeParse(body).success).toBe(true);
     expect(hermesTransactionCreateBodySchema.safeParse({ ...body, source: "bank" }).success).toBe(false);
     expect(hermesTransactionCreateBodySchema.safeParse({ ...body, idempotencyKey: "" }).success).toBe(false);
+  });
+
+  it("exposes only the minimal subscription fields needed to link a charge", () => {
+    const option = {
+      id: "sub-1", name: "Fastmail", price: "159", currency: "USD",
+      paymentMethod: "credit_card", nextBillingDate: "2026-09-15", status: "active",
+    };
+    expect(hermesSubscriptionOptionSchema.safeParse(option).success).toBe(true);
+    expect(hermesSubscriptionOptionSchema.safeParse({ ...option, notes: "private" }).success).toBe(false);
   });
 });

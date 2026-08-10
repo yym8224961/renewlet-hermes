@@ -1,15 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TransactionCreateBody } from "@renewlet/shared/schemas/transactions";
-import { transactionService } from "@/services/transaction-service";
+import { transactionService, type TransactionListFilters } from "@/services/transaction-service";
 
 export const TRANSACTIONS_QUERY_KEY = ["transactions"] as const;
 
-export function transactionsQueryOptions() {
-  return { queryKey: TRANSACTIONS_QUERY_KEY, queryFn: () => transactionService.list() };
+export function transactionsQueryOptions(filters: TransactionListFilters = {}) {
+  return { queryKey: [...TRANSACTIONS_QUERY_KEY, filters] as const, queryFn: () => transactionService.list(filters) };
 }
 
-export function useTransactions() {
-  return useQuery(transactionsQueryOptions());
+export function useTransactions(filters: TransactionListFilters = {}, enabled = true) {
+  return useQuery({ ...transactionsQueryOptions(filters), enabled });
+}
+
+export function useSubscriptionTransactions(subscriptionId: string, enabled = true) {
+  return useTransactions({ subscriptionId }, enabled && subscriptionId.length > 0);
 }
 
 export function useCreateTransaction() {

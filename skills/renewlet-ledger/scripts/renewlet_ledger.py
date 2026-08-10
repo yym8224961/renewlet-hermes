@@ -63,6 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
     listing.add_argument("--type", choices=("expense", "income", "refund"))
     listing.add_argument("--category")
     listing.add_argument("--currency")
+    subscriptions = subparsers.add_parser("subscriptions", help="find subscription candidates for a charge")
+    subscriptions.add_argument("--query")
+    subscriptions.add_argument("--limit", type=int, default=20)
     update = subparsers.add_parser("update", help="correct a transaction")
     update.add_argument("transaction_id")
     update.add_argument("--data", required=True, help="strict JSON patch")
@@ -95,6 +98,11 @@ def main() -> int:
             "limit": args.limit, "type": args.type, "category": args.category, "currency": args.currency,
         }.items() if value is not None}
         result = request(args.base_url, "GET", f"/api/hermes/v1/transactions?{urllib.parse.urlencode(query)}")
+    elif args.command == "subscriptions":
+        query = {key: value for key, value in {
+            "query": args.query, "limit": args.limit,
+        }.items() if value is not None}
+        result = request(args.base_url, "GET", f"/api/hermes/v1/subscriptions?{urllib.parse.urlencode(query)}")
     elif args.command == "update":
         patch = json.loads(args.data)
         if not isinstance(patch, dict) or not patch:
