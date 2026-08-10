@@ -13,6 +13,8 @@ import {
   INHERIT_REMINDER_DAYS,
 } from "@/types/subscription";
 import { AddToCalendarDialog } from "@/components/add-to-calendar-dialog";
+import { RecordSubscriptionChargeDialog } from "@/components/record-subscription-charge-dialog";
+import { SubscriptionChargeHistory } from "@/components/subscription-charge-history";
 import { SubscriptionLogo } from "@/components/subscription-logo";
 import { SubscriptionStatusBadge } from "@/components/subscription-status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +57,7 @@ interface SubscriptionDetailContentProps {
   onEditSubscription?: (subscription: Subscription) => void;
   onRenewSubscription?: (id: string) => void;
   onAddToCalendar: () => void;
+  onRecordCharge: (subscription: Subscription) => void;
   currencyConvert: SubscriptionCurrencyConverter;
   currencyRatesReady: boolean;
   priceReferenceCurrency: string | null;
@@ -84,6 +87,7 @@ function SubscriptionDetailContent({
   onEditSubscription,
   onRenewSubscription,
   onAddToCalendar,
+  onRecordCharge,
   currencyConvert,
   currencyRatesReady,
   priceReferenceCurrency,
@@ -270,6 +274,8 @@ function SubscriptionDetailContent({
         ) : null}
       </div>
 
+      <SubscriptionChargeHistory subscription={subscription} onRecordCharge={onRecordCharge} />
+
       <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
         <Button variant="outline" className="w-full justify-center border-border sm:w-auto" onClick={onClose}>
           {t("common.close")}
@@ -312,6 +318,8 @@ export function SubscriptionDetailDialog({
   const { t } = useI18n();
   const [showAddToCalendarDialog, setShowAddToCalendarDialog] = useState(false);
   const [calendarSubscription, setCalendarSubscription] = useState<Subscription | null>(null);
+  const [showRecordChargeDialog, setShowRecordChargeDialog] = useState(false);
+  const [chargeSubscription, setChargeSubscription] = useState<Subscription | null>(null);
   const description = subscription
     ? t("subscription.detailDescription", { name: subscription.name })
     : t("subscription.detailFallbackDescription");
@@ -328,6 +336,15 @@ export function SubscriptionDetailDialog({
     if (!nextOpen) {
       setCalendarSubscription(null);
     }
+  };
+  const openRecordCharge = (target: Subscription) => {
+    setChargeSubscription(target);
+    setShowRecordChargeDialog(true);
+    closeDetail();
+  };
+  const handleRecordChargeOpenChange = (nextOpen: boolean) => {
+    setShowRecordChargeDialog(nextOpen);
+    if (!nextOpen) setChargeSubscription(null);
   };
 
   return (
@@ -348,6 +365,7 @@ export function SubscriptionDetailDialog({
                   today={today}
                   onClose={closeDetail}
                   onAddToCalendar={openAddToCalendar}
+                  onRecordCharge={openRecordCharge}
                   currencyConvert={currencyConvert}
                   currencyRatesReady={currencyRatesReady}
                   priceReferenceCurrency={priceReferenceCurrency}
@@ -374,6 +392,7 @@ export function SubscriptionDetailDialog({
                   today={today}
                   onClose={closeDetail}
                   onAddToCalendar={openAddToCalendar}
+                  onRecordCharge={openRecordCharge}
                   currencyConvert={currencyConvert}
                   currencyRatesReady={currencyRatesReady}
                   priceReferenceCurrency={priceReferenceCurrency}
@@ -390,6 +409,13 @@ export function SubscriptionDetailDialog({
           open={showAddToCalendarDialog}
           onOpenChange={handleAddToCalendarOpenChange}
           subscription={calendarSubscription}
+        />
+      ) : null}
+      {showRecordChargeDialog ? (
+        <RecordSubscriptionChargeDialog
+          open={showRecordChargeDialog}
+          onOpenChange={handleRecordChargeOpenChange}
+          subscription={chargeSubscription}
         />
       ) : null}
     </>

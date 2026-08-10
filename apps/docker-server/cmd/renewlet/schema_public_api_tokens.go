@@ -17,7 +17,7 @@ func ensureAPITokensCollection(app core.App, users *core.Collection) error {
 			userRelation(users),
 			&core.TextField{Name: "name", Required: true, Max: 80},
 			&core.TextField{Name: "tokenHash", Required: true, Max: 128, Pattern: `^[A-Za-z0-9_-]{43}$`},
-			&core.TextField{Name: "tokenPrefix", Required: true, Max: 16, Pattern: `^rlt_[A-Za-z0-9_-]{2,12}$`},
+			&core.TextField{Name: "tokenPrefix", Required: true, Max: 16, Pattern: `^(rlt|rlh)_[A-Za-z0-9_-]{2,12}$`},
 			&core.JSONField{Name: "scopes", MaxSize: 2048},
 			&core.TextField{Name: "lastUsedAt", Max: 40},
 		}

@@ -74,15 +74,15 @@ import {
   updatePublicStatusPage,
 } from "./public-status";
 import {
-  createApiToken,
-  deleteApiToken,
-  listApiTokens,
-  publicApiDue,
-  publicApiMe,
-  publicApiStatus,
-  publicApiSubscription,
-  publicApiSubscriptions,
-} from "./public-api";
+  createHermesToken,
+  deleteHermesToken,
+  hermesCreateTransaction,
+  hermesDeleteTransaction,
+  hermesListTransactions,
+  hermesListSubscriptionOptions,
+  hermesUpdateTransaction,
+  listHermesTokens,
+} from "./hermes-api";
 import {
   deleteTelegramBotCommands,
   installTelegramBotCommands,
@@ -217,15 +217,15 @@ defineRoute(app, "/api/app/exchange-rate-snapshots/:month", {
   PUT: (context) => putExchangeRateSnapshot(context.req.raw, context.env, routeParam(context, "month")),
 });
 
-const apiTokenRoutes = newAppRouter();
-defineRoute(apiTokenRoutes, "/", {
-  GET: (context) => listApiTokens(context.req.raw, context.env),
-  POST: (context) => createApiToken(context.req.raw, context.env),
+const hermesTokenRoutes = newAppRouter();
+defineRoute(hermesTokenRoutes, "/", {
+  GET: (context) => listHermesTokens(context.req.raw, context.env),
+  POST: (context) => createHermesToken(context.req.raw, context.env),
 });
-defineRoute(apiTokenRoutes, "/:id", {
-  DELETE: (context) => deleteApiToken(context.req.raw, context.env, routeParam(context, "id")),
+defineRoute(hermesTokenRoutes, "/:id", {
+  DELETE: (context) => deleteHermesToken(context.req.raw, context.env, routeParam(context, "id")),
 });
-app.route("/api/app/api-tokens", apiTokenRoutes);
+app.route("/api/app/hermes-tokens", hermesTokenRoutes);
 
 defineRoute(app, "/api/app/telegram-bot/commands", {
   GET: (context) => readTelegramBotCommands(context.req.raw, context.env),
@@ -320,16 +320,25 @@ defineRoute(app, "/api/app/notifications/run", { POST: (context) => notification
 defineRoute(app, "/api/app/media/candidates", { POST: (context) => mediaCandidates(context.req.raw, context.env) });
 
 const publicRoutes = newAppRouter();
-defineRoute(publicRoutes, "/v1/me", { GET: (context) => publicApiMe(context.req.raw, context.env) });
-defineRoute(publicRoutes, "/v1/subscriptions", { GET: (context) => publicApiSubscriptions(context.req.raw, context.env) });
-defineRoute(publicRoutes, "/v1/subscriptions/:id", { GET: (context) => publicApiSubscription(context.req.raw, context.env, routeParam(context, "id")) });
-defineRoute(publicRoutes, "/v1/status", { GET: (context) => publicApiStatus(context.req.raw, context.env) });
-defineRoute(publicRoutes, "/v1/due", { GET: (context) => publicApiDue(context.req.raw, context.env) });
 defineRoute(publicRoutes, "/status/:token", { GET: (context) => readPublicStatus(context.req.raw, context.env, routeParam(context, "token")) });
 defineRoute(publicRoutes, "/status/:token/assets/:assetId", {
   GET: (context) => readPublicStatusAsset(context.req.raw, context.env, routeParam(context, "token"), routeParam(context, "assetId")),
 });
 app.route("/api/public", publicRoutes);
+
+const hermesRoutes = newAppRouter();
+defineRoute(hermesRoutes, "/v1/subscriptions", {
+  GET: (context) => hermesListSubscriptionOptions(context.req.raw, context.env),
+});
+defineRoute(hermesRoutes, "/v1/transactions", {
+  GET: (context) => hermesListTransactions(context.req.raw, context.env),
+  POST: (context) => hermesCreateTransaction(context.req.raw, context.env),
+});
+defineRoute(hermesRoutes, "/v1/transactions/:id", {
+  PATCH: (context) => hermesUpdateTransaction(context.req.raw, context.env, routeParam(context, "id")),
+  DELETE: (context) => hermesDeleteTransaction(context.req.raw, context.env, routeParam(context, "id")),
+});
+app.route("/api/hermes", hermesRoutes);
 
 defineRoute(app, "/api/telegram/webhook/:bindingId", {
   POST: (context) => telegramWebhook(context.req.raw, context.env, routeParam(context, "bindingId")),

@@ -1,11 +1,11 @@
 package main
 
-// public_api.go 实现通用只读 Public API。
+// public_api.go 保留 Telegram 所需的 owner-scoped 订阅查询服务，并承载 Hermes 凭据存储辅助函数。
 //
 // 架构位置：
-//   - 登录态 `/api/app/api-tokens` 只负责 token 生命周期管理。
-//   - 公开 `/api/public/v1/*` 只接受 `Authorization: Bearer rlt_*`，不读取 session、日历 token 或公开页 token。
-//   - 订阅响应复用站内订阅 DTO，避免 Telegram/CLI/Shortcuts 后续各自读库。
+//   - 通用 `/api/public/v1/*` 路由已移除。
+//   - Telegram 查询继续复用这里的内部服务，不对外暴露 bearer 订阅读取。
+//   - Hermes 的外部流水入口位于 hermes_api.go，只接受 `rlh_` 凭据。
 import (
 	"crypto/rand"
 	"crypto/sha256"
@@ -25,14 +25,14 @@ import (
 
 const (
 	publicAPITokenRandomBytes  = 32
-	publicAPITokenPrefix       = "rlt_"
+	publicAPITokenPrefix       = "rlh_"
 	publicAPITokenPrefixLength = 12
 	publicAPIDueDefaultDays    = 30
 	publicAPIDueMaxDays        = 366
 	publicAPIDueResultLimit    = 500
 )
 
-var publicAPITokenRe = regexp.MustCompile(`^rlt_[A-Za-z0-9_-]{43}$`)
+var publicAPITokenRe = regexp.MustCompile(`^rlh_[A-Za-z0-9_-]{43}$`)
 var bearerTokenHeaderRe = regexp.MustCompile(`(?i)^Bearer\s+(.+)$`)
 var errPublicAPIInvalidCursor = errors.New("invalid public api cursor")
 
@@ -94,7 +94,7 @@ type publicAPIDueResponse struct {
 }
 
 func handleAPITokensList(app core.App, e *core.RequestEvent) error {
-	rows, err := app.FindRecordsByFilter("api_tokens", "user = {:user}", "-created,-id", 200, 0, dbx.Params{"user": e.Auth.Id})
+	rows, err := app.FindRecordsByFilter("api_tokens", "user = {:user} && tokenPrefix ~ 'rlh_'", "-created,-id", 200, 0, dbx.Params{"user": e.Auth.Id})
 	if err != nil {
 		return e.InternalServerError(serverText(requestLocale(e.Request), "common.internalError"), err)
 	}
@@ -339,7 +339,7 @@ func createAPITokenRecord(app core.App, userID string, name string) (*core.Recor
 		record.Set("name", name)
 		record.Set("tokenHash", hashPublicAPIToken(plainToken))
 		record.Set("tokenPrefix", plainToken[:publicAPITokenPrefixLength])
-		record.Set("scopes", []string{"read"})
+		record.Set("scopes", []string{"transactions:read", "transactions:write"})
 		record.Set("lastUsedAt", "")
 		if err := app.Save(record); err != nil {
 			if attempt < 2 && strings.Contains(err.Error(), "idx_api_tokens_token_hash_unique") {
@@ -355,7 +355,7 @@ func createAPITokenRecord(app core.App, userID string, name string) (*core.Recor
 func findAPITokenForUser(app core.App, userID string, id string) (*core.Record, error) {
 	record, err := app.FindFirstRecordByFilter(
 		"api_tokens",
-		"id = {:id} && user = {:user}",
+		"id = {:id} && user = {:user} && tokenPrefix ~ 'rlh_'",
 		dbx.Params{"id": id, "user": userID},
 	)
 	if err != nil {
@@ -459,7 +459,7 @@ func apiTokenDTOFromRecord(record *core.Record) apiTokenDTO {
 		ID:          record.Id,
 		Name:        record.GetString("name"),
 		TokenPrefix: record.GetString("tokenPrefix"),
-		Scopes:      []string{"read"},
+		Scopes:      apiTokenScopesOrEmpty(record.Get("scopes")),
 		CreatedAt:   recordTimeString(record, "created"),
 		LastUsedAt:  optionalRecordString(record, "lastUsedAt"),
 	}
@@ -483,6 +483,14 @@ func apiTokenScopesFromValue(value interface{}) ([]string, error) {
 		return nil, err
 	}
 	return scopes, nil
+}
+
+func apiTokenScopesOrEmpty(value interface{}) []string {
+	scopes, err := apiTokenScopesFromValue(value)
+	if err != nil {
+		return []string{}
+	}
+	return scopes
 }
 
 func apiTokenHasReadScope(scopes []string) bool {

@@ -254,7 +254,7 @@ vi.mock("@/i18n/I18nProvider", () => ({
         "settings.publicStatusRevokeFailedDescription": "无法撤销公开展示，请稍后重试。",
         "settings.publicStatusUpdateFailedDescription": "无法更新公开展示设置，请稍后重试。",
         "settings.publicApiCreated": "API Token 已创建",
-        "settings.publicApiCreatedDescription": "明文 token 只显示一次，请复制到需要调用 Public API 的客户端。",
+        "settings.publicApiCreatedDescription": "明文 token 只显示一次，请复制到 Hermes 的安全环境变量。",
         "settings.publicApiCreateFailed": "API Token 创建失败",
         "settings.publicApiCreateFailedDescription": "无法创建 API Token，请稍后重试。",
         "settings.publicApiTokenCopied": "Token 已复制",
@@ -262,7 +262,7 @@ vi.mock("@/i18n/I18nProvider", () => ({
         "settings.publicApiCopyFailed": "复制失败",
         "settings.publicApiCopyFailedDescription": "当前一键复制不可用，请手动选择并复制 token。",
         "settings.publicApiDeleted": "API Token 已删除",
-        "settings.publicApiDeletedDescription": "旧 token 已失效，后续 Public API 请求会被拒绝。",
+        "settings.publicApiDeletedDescription": "旧 token 已失效，赫妹后续记账请求会被拒绝。",
         "settings.publicApiDeleteFailed": "API Token 删除失败",
         "settings.publicApiDeleteFailedDescription": "无法删除 API Token，请稍后重试。",
         "settings.telegramBotCommandsConfigMissing": "请先填写并保存 Bot Token 和 Chat ID。",
@@ -426,11 +426,11 @@ describe("useSettingsFormController integrations", () => {
       token: {
         id: "tok_test",
         name: "Telegram Bot",
-        tokenPrefix: "rlt_test123",
-        scopes: ["read"],
+        tokenPrefix: "rlh_test123",
+        scopes: ["transactions:read", "transactions:write"],
         createdAt: "2026-06-20T00:00:00Z",
       },
-      plainToken: "rlt_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNO12",
+      plainToken: "rlh_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNO12",
     });
     mocks.deletePublicApiTokenMutateAsync.mockResolvedValue({});
     mocks.installTelegramBotCommandsMutateAsync.mockResolvedValue({

@@ -31,8 +31,7 @@ msgstr "'{title}'"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:706
 msgid "settings.dingtalkTemplateExampleDefaultContent"
-msgstr ""
-"'{title}'\n"
+msgstr "'{title}'\n"
 "\n"
 "'{content}'\n"
 "\n"
@@ -41,8 +40,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:709
 msgid "settings.dingtalkTemplateExampleKeywordContent"
-msgstr ""
-"'{title}'\n"
+msgstr "'{title}'\n"
 "\n"
 "'{content}'\n"
 "\n"
@@ -143,8 +141,7 @@ msgstr "「{name}」已从上传图标中移除。"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:712
 msgid "settings.dingtalkTemplateExampleCountContent"
-msgstr ""
-"【'{title}'】\n"
+msgstr "【'{title}'】\n"
 "\n"
 "'{content}'\n"
 "\n"
@@ -234,26 +231,6 @@ msgstr "API Key"
 #: src/i18n/descriptors/settings.ts:621
 msgid "settings.channel.notifyxReady"
 msgstr "API Key 已填写"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:428
-msgid "settings.publicApiCreateFailed"
-msgstr "API Token 创建失败"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:436
-msgid "settings.publicApiDeleteFailed"
-msgstr "API Token 删除失败"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:426
-msgid "settings.publicApiCreated"
-msgstr "API Token 已创建"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:434
-msgid "settings.publicApiDeleted"
-msgstr "API Token 已删除"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:166
@@ -406,6 +383,41 @@ msgid "settings.webhookGetPostHelp"
 msgstr "GET：会把 title/content/timestamp 作为 query 参数；POST：默认发送 JSON（也可用下方模板自定义）。"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:415
+msgid "settings.publicApiTokens"
+msgstr "Hermes 凭据列表"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:428
+msgid "settings.publicApiCreateFailed"
+msgstr "Hermes 凭据创建失败"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:426
+msgid "settings.publicApiCreated"
+msgstr "Hermes 凭据已创建"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:434
+msgid "settings.publicApiDeleted"
+msgstr "Hermes 凭据已撤销"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:436
+msgid "settings.publicApiDeleteFailed"
+msgstr "Hermes 凭据撤销失败"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:21
+msgid "settings.sectionNav.publicApi"
+msgstr "Hermes 接入"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:397
+msgid "settings.publicApi"
+msgstr "Hermes 接入"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:271
 msgid "aiRecognition.thinking.openai.high"
 msgstr "High"
@@ -534,21 +546,6 @@ msgstr "PocketBase 后台"
 #: src/i18n/descriptors/settings.ts:462
 msgid "settings.cloudBackupS3Prefix"
 msgstr "Prefix"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:21
-msgid "settings.sectionNav.publicApi"
-msgstr "Public API"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:397
-msgid "settings.publicApi"
-msgstr "Public API"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:415
-msgid "settings.publicApiTokens"
-msgstr "Public API token 列表"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:752
@@ -681,11 +678,6 @@ msgid "settings.builtInIconSourceShort.thesvg"
 msgstr "TheSVG"
 
 #. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:409
-msgid "settings.publicApiCreateHelp"
-msgstr "Token 只允许读取订阅列表、详情、状态摘要和未来到期项；不会获得登录 session 或写入权限。"
-
-#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:407
 msgid "settings.publicApiCreateName"
 msgstr "Token 名称"
@@ -753,7 +745,7 @@ msgstr "XHigh"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:411
 msgid "settings.publicApiPlainToken"
-msgstr "一次性 API Token"
+msgstr "一次性 Hermes Token"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:15
@@ -1013,8 +1005,7 @@ msgstr "例如：'{brand}' · '{title}'"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:696
 msgid "settings.dingtalkContentTemplatePlaceholder"
-msgstr ""
-"例如：'{title}'\n"
+msgstr "例如：'{title}'\n"
 "\n"
 "'{content}'\n"
 "\n"
@@ -1033,7 +1024,7 @@ msgstr "例如：MacBook Touch ID"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:408
 msgid "settings.publicApiCreateNamePlaceholder"
-msgstr "例如：Telegram Bot"
+msgstr "例如：工作室赫妹"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:439
@@ -1178,7 +1169,7 @@ msgstr "关闭"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:414
 msgid "settings.publicApiDismissPlainToken"
-msgstr "关闭一次性 API Token"
+msgstr "关闭一次性 Hermes Token"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:92
@@ -1251,6 +1242,11 @@ msgid "settings.builtInIconIndexLastCheckError"
 msgstr "最近检查失败：{message}"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:409
+msgid "settings.publicApiCreateHelp"
+msgstr "凭据只允许读写流水，不会获得登录 session、账户设置或订阅修改权限。"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:529
 msgid "settings.categoryManager"
 msgstr "分类管理"
@@ -1271,6 +1267,11 @@ msgid "settings.builtInIconSourceToggle"
 msgstr "切换 {source} 来源"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:398
+msgid "settings.publicApiHelp"
+msgstr "创建 Hermes 专用凭据，让赫妹安全地读取、记录和修正实际流水。"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:639
 msgid "settings.help.telegram"
 msgstr "创建 Telegram 机器人"
@@ -1283,17 +1284,12 @@ msgstr "创建 token"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:403
 msgid "settings.publicApiDialogDescription"
-msgstr "创建、复制和删除只读 token。"
+msgstr "创建、复制和撤销 Hermes 专用凭据。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:419
 msgid "settings.publicApiTokenCreated"
 msgstr "创建于 {time}"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:398
-msgid "settings.publicApiHelp"
-msgstr "创建只读 API Token，用于 Telegram Bot、CLI、Shortcuts 或自动化平台查询订阅状态。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:405
@@ -1314,11 +1310,6 @@ msgstr "删除 {name}"
 #: src/i18n/descriptors/settings.ts:71
 msgid "settings.deletePasskeyDescription"
 msgstr "删除 {name} 后，它不能再用于登录。"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:424
-msgid "settings.publicApiDeleteTitle"
-msgstr "删除 API Token？"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:664
@@ -1469,11 +1460,6 @@ msgstr "只支持 Discord 官方 Webhook URL，发送时会禁止 @everyone、�
 #: src/i18n/descriptors/settings.ts:584
 msgid "settings.channelDisabledHelp"
 msgstr "可以先填写配置，启用并保存后再发送通知。"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:431
-msgid "settings.publicApiTokenCopiedDescription"
-msgstr "可以把它用于只读集成或自动化工具。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:258
@@ -2131,6 +2117,11 @@ msgid "settings.currencySearch"
 msgstr "搜索货币、代码或符号..."
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:424
+msgid "settings.publicApiDeleteTitle"
+msgstr "撤销 Hermes 凭据？"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:379
 msgid "settings.publicStatusRevoke"
 msgstr "撤销公开页"
@@ -2263,12 +2254,7 @@ msgstr "无法保存设置，请稍后重试"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:429
 msgid "settings.publicApiCreateFailedDescription"
-msgstr "无法创建 API Token，请稍后重试。"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:437
-msgid "settings.publicApiDeleteFailedDescription"
-msgstr "无法删除 API Token，请稍后重试。"
+msgstr "无法创建 Hermes 凭据，请稍后重试。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:683
@@ -2299,6 +2285,11 @@ msgstr "无法完成测试调用，请检查模型、Base URL 和 API Key。"
 #: src/i18n/descriptors/settings.ts:85
 msgid "settings.mfaSetupFailed"
 msgstr "无法开始设置身份验证器"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:437
+msgid "settings.publicApiDeleteFailedDescription"
+msgstr "无法撤销 Hermes 凭据，请稍后重试。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:392
@@ -2388,7 +2379,7 @@ msgstr "旧 Claude thinking budget_tokens 固定预算。"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:435
 msgid "settings.publicApiDeletedDescription"
-msgstr "旧 token 已失效，后续 Public API 请求会被拒绝。"
+msgstr "旧 token 已失效，赫妹后续记账请求会被拒绝。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:378
@@ -2443,7 +2434,7 @@ msgstr "时区选择"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:427
 msgid "settings.publicApiCreatedDescription"
-msgstr "明文 token 只显示一次，请复制到需要调用 Public API 的客户端。"
+msgstr "明文 token 只显示一次，请复制到 Hermes 的安全环境变量。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:475
@@ -3061,6 +3052,11 @@ msgid "settings.calendarFeedCopiedDescription"
 msgstr "现在可以在日历应用中添加订阅日历。"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:431
+msgid "settings.publicApiTokenCopiedDescription"
+msgstr "现在可以把它配置到 Hermes 的安全环境变量。"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:375
 msgid "settings.publicStatusGenerate"
 msgstr "生成公开链接"
@@ -3163,7 +3159,7 @@ msgstr "管理"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:402
 msgid "settings.publicApiDialogTitle"
-msgstr "管理 Public API token"
+msgstr "管理 Hermes 凭据"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:400
@@ -3528,7 +3524,7 @@ msgstr "运行中"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:417
 msgid "settings.publicApiTokensEmpty"
-msgstr "还没有 API token。创建后可通过 Authorization Bearer 调用只读 Public API。"
+msgstr "还没有 Hermes 凭据。创建后按安装说明配置到赫妹。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:208

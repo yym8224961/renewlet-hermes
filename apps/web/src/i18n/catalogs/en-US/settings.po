@@ -31,8 +31,7 @@ msgstr "'{title}'"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:706
 msgid "settings.dingtalkTemplateExampleDefaultContent"
-msgstr ""
-"'{title}'\n"
+msgstr "'{title}'\n"
 "\n"
 "'{content}'\n"
 "\n"
@@ -41,8 +40,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:709
 msgid "settings.dingtalkTemplateExampleKeywordContent"
-msgstr ""
-"'{title}'\n"
+msgstr "'{title}'\n"
 "\n"
 "'{content}'\n"
 "\n"
@@ -143,8 +141,7 @@ msgstr "\"{name}\" was removed from uploaded icons."
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:712
 msgid "settings.dingtalkTemplateExampleCountContent"
-msgstr ""
-"['{title}']\n"
+msgstr "['{title}']\n"
 "\n"
 "'{content}'\n"
 "\n"
@@ -234,26 +231,6 @@ msgstr "API Key"
 #: src/i18n/descriptors/settings.ts:621
 msgid "settings.channel.notifyxReady"
 msgstr "API Key filled"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:428
-msgid "settings.publicApiCreateFailed"
-msgstr "API Token creation failed"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:436
-msgid "settings.publicApiDeleteFailed"
-msgstr "API Token deletion failed"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:426
-msgid "settings.publicApiCreated"
-msgstr "API Token created"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:434
-msgid "settings.publicApiDeleted"
-msgstr "API Token deleted"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:166
@@ -406,6 +383,41 @@ msgid "settings.webhookGetPostHelp"
 msgstr "GET sends title/content/timestamp as query parameters. POST sends JSON by default, or uses the template below."
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:415
+msgid "settings.publicApiTokens"
+msgstr "Hermes credential list"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:428
+msgid "settings.publicApiCreateFailed"
+msgstr "Hermes credential creation failed"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:426
+msgid "settings.publicApiCreated"
+msgstr "Hermes credential created"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:434
+msgid "settings.publicApiDeleted"
+msgstr "Hermes credential revoked"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:436
+msgid "settings.publicApiDeleteFailed"
+msgstr "Hermes credential revocation failed"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:21
+msgid "settings.sectionNav.publicApi"
+msgstr "Hermes integration"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:397
+msgid "settings.publicApi"
+msgstr "Hermes integration"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:271
 msgid "aiRecognition.thinking.openai.high"
 msgstr "High"
@@ -534,21 +546,6 @@ msgstr "PocketBase Admin"
 #: src/i18n/descriptors/settings.ts:462
 msgid "settings.cloudBackupS3Prefix"
 msgstr "Prefix"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:21
-msgid "settings.sectionNav.publicApi"
-msgstr "Public API"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:397
-msgid "settings.publicApi"
-msgstr "Public API"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:415
-msgid "settings.publicApiTokens"
-msgstr "Public API token list"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:752
@@ -681,11 +678,6 @@ msgid "settings.builtInIconSourceShort.thesvg"
 msgstr "TheSVG"
 
 #. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:409
-msgid "settings.publicApiCreateHelp"
-msgstr "Tokens can only read subscription lists, details, status summaries, and upcoming due items. They do not receive a login session or write access."
-
-#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:407
 msgid "settings.publicApiCreateName"
 msgstr "Token name"
@@ -753,7 +745,7 @@ msgstr "XHigh"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:411
 msgid "settings.publicApiPlainToken"
-msgstr "One-time API Token"
+msgstr "One-time Hermes Token"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:15
@@ -1013,8 +1005,7 @@ msgstr "e.g. '{brand}' · '{title}'"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:696
 msgid "settings.dingtalkContentTemplatePlaceholder"
-msgstr ""
-"e.g. '{title}'\n"
+msgstr "e.g. '{title}'\n"
 "\n"
 "'{content}'\n"
 "\n"
@@ -1033,7 +1024,7 @@ msgstr "For example: MacBook Touch ID"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:408
 msgid "settings.publicApiCreateNamePlaceholder"
-msgstr "e.g. Telegram Bot"
+msgstr "e.g. Studio Hermes"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:439
@@ -1251,6 +1242,11 @@ msgid "settings.builtInIconIndexLastCheckError"
 msgstr "Recent check failed: {message}"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:409
+msgid "settings.publicApiCreateHelp"
+msgstr "Credentials can only read and write transactions. They cannot access login sessions, account settings, or modify subscriptions."
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:529
 msgid "settings.categoryManager"
 msgstr "Categories"
@@ -1271,6 +1267,11 @@ msgid "settings.builtInIconSourceToggle"
 msgstr "Toggle {source} source"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:398
+msgid "settings.publicApiHelp"
+msgstr "Create dedicated credentials so Hermes can safely read, record, and correct actual transactions."
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:639
 msgid "settings.help.telegram"
 msgstr "Create Telegram bot"
@@ -1283,17 +1284,12 @@ msgstr "Create token"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:403
 msgid "settings.publicApiDialogDescription"
-msgstr "Create, copy, and delete read-only tokens."
+msgstr "Create, copy, and revoke dedicated Hermes credentials."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:419
 msgid "settings.publicApiTokenCreated"
 msgstr "Created {time}"
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:398
-msgid "settings.publicApiHelp"
-msgstr "Create read-only API Tokens for Telegram Bot, CLI, Shortcuts, or automation platforms to query subscription status."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:405
@@ -1314,11 +1310,6 @@ msgstr "Delete {name}"
 #: src/i18n/descriptors/settings.ts:71
 msgid "settings.deletePasskeyDescription"
 msgstr "After deleting {name}, it can no longer be used to sign in."
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:424
-msgid "settings.publicApiDeleteTitle"
-msgstr "Delete API Token?"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:664
@@ -1469,11 +1460,6 @@ msgstr "Only official Discord Webhook URLs are supported. Sending disables @ever
 #: src/i18n/descriptors/settings.ts:584
 msgid "settings.channelDisabledHelp"
 msgstr "You can fill in configuration first, then enable and save before testing."
-
-#. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:431
-msgid "settings.publicApiTokenCopiedDescription"
-msgstr "Use it with read-only integrations or automation tools."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:258
@@ -2131,6 +2117,11 @@ msgid "settings.currencySearch"
 msgstr "Search currency, code, or symbol..."
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:424
+msgid "settings.publicApiDeleteTitle"
+msgstr "Revoke Hermes credential?"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:379
 msgid "settings.publicStatusRevoke"
 msgstr "Revoke public page"
@@ -2266,11 +2257,6 @@ msgid "settings.publicApiCreateFailedDescription"
 msgstr "Could not create an API Token. Try again later."
 
 #. js-lingui-explicit-id
-#: src/i18n/descriptors/settings.ts:437
-msgid "settings.publicApiDeleteFailedDescription"
-msgstr "Could not delete the API Token. Try again later."
-
-#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:683
 msgid "settings.telegramBotCommandsDeleteFailedDescription"
 msgstr "Could not delete the Telegram Bot query commands. Try again later."
@@ -2299,6 +2285,11 @@ msgstr "Could not complete the test call. Check the model, Base URL, and API Key
 #: src/i18n/descriptors/settings.ts:85
 msgid "settings.mfaSetupFailed"
 msgstr "Could not start authenticator setup"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:437
+msgid "settings.publicApiDeleteFailedDescription"
+msgstr "Could not delete the API Token. Try again later."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:392
@@ -2388,7 +2379,7 @@ msgstr "Fixed budget_tokens for older Claude thinking."
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:435
 msgid "settings.publicApiDeletedDescription"
-msgstr "The old token is invalid. Future Public API requests will be rejected."
+msgstr "The old token is invalid. Future Hermes bookkeeping requests will be rejected."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:378
@@ -2443,7 +2434,7 @@ msgstr "Select time zone"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:427
 msgid "settings.publicApiCreatedDescription"
-msgstr "The plain token is shown only once. Copy it to the client that will call the Public API."
+msgstr "The plain token is shown only once. Copy it into Hermes' secure environment variables."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:475
@@ -3061,6 +3052,11 @@ msgid "settings.calendarFeedCopiedDescription"
 msgstr "You can now add it as a subscribed calendar."
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/settings.ts:431
+msgid "settings.publicApiTokenCopiedDescription"
+msgstr "You can now configure it in Hermes' secure environment variables."
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:375
 msgid "settings.publicStatusGenerate"
 msgstr "Generate public link"
@@ -3163,7 +3159,7 @@ msgstr "Manage"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:402
 msgid "settings.publicApiDialogTitle"
-msgstr "Manage Public API tokens"
+msgstr "Manage Hermes credentials"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:400
@@ -3528,7 +3524,7 @@ msgstr "Running"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:417
 msgid "settings.publicApiTokensEmpty"
-msgstr "No API tokens yet. After creating one, call the read-only Public API with Authorization Bearer."
+msgstr "No Hermes credentials yet. Create one, then follow the skill installation instructions."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:208
