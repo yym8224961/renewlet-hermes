@@ -176,6 +176,27 @@ export interface SubscriptionRow {
   updated_at: string;
 }
 
+/** D1 交易流水行；它记录实际发生的钱，不由订阅续费任务自动生成。 */
+export interface TransactionRow {
+  id: string;
+  user_id: string;
+  type: string;
+  amount: string;
+  currency: string;
+  occurred_at: string;
+  category: string;
+  merchant: string | null;
+  payment_method: string | null;
+  subscription_id: string | null;
+  note: string | null;
+  tags_json: string;
+  source: string;
+  source_ref: string | null;
+  idempotency_key: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 /** 每用户调度 gate；Cron 先读这里，空状态下不再触碰 subscriptions 候选查询。 */
 export interface SubscriptionSchedulerStateRow {
   user_id: string;

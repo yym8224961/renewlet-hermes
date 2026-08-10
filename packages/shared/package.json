@@ -24,6 +24,7 @@
     "./schemas/public-status": "./src/schemas/public-status.ts",
     "./schemas/settings": "./src/schemas/settings.ts",
     "./schemas/subscriptions": "./src/schemas/subscriptions.ts",
+    "./schemas/transactions": "./src/schemas/transactions.ts",
     "./schemas/telegram-bot": "./src/schemas/telegram-bot.ts",
     "./schemas/upstream": "./src/schemas/upstream.ts",
     "./schemas/uploads": "./src/schemas/uploads.ts",

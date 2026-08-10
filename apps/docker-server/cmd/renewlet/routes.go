@@ -346,6 +346,10 @@ func registerRoutes(app core.App, router *router.Router[*core.RequestEvent]) {
 	auth.POST("/subscriptions", func(e *core.RequestEvent) error { return handleSubscriptionCreate(app, e) })
 	auth.PATCH("/subscriptions/{id}", func(e *core.RequestEvent) error { return handleSubscriptionUpdate(app, e) })
 	auth.DELETE("/subscriptions/{id}", func(e *core.RequestEvent) error { return handleSubscriptionDelete(app, e) })
+	auth.GET("/transactions", func(e *core.RequestEvent) error { return handleTransactionsList(app, e) })
+	auth.POST("/transactions", func(e *core.RequestEvent) error { return handleTransactionCreate(app, e) })
+	auth.PATCH("/transactions/{id}", func(e *core.RequestEvent) error { return handleTransactionUpdate(app, e) })
+	auth.DELETE("/transactions/{id}", func(e *core.RequestEvent) error { return handleTransactionDelete(app, e) })
 	auth.GET("/assets", func(e *core.RequestEvent) error { return handleAssetsList(app, e) })
 	auth.POST("/assets", func(e *core.RequestEvent) error { return handleAssetUpload(app, e) })
 	// 私有资产读取必须经过 handler 的 record.user 校验，不能直接暴露 PocketBase protected file URL。

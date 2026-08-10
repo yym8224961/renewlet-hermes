@@ -11,7 +11,7 @@
 
 import Link, { NavLink } from '@/components/router-link';
 import { useRouter } from '@/lib/router';
-import { LayoutDashboard, List, CalendarDays, BarChart3, Settings, Sun, Moon, LogOut } from 'lucide-react';
+import { LayoutDashboard, List, ReceiptText, CalendarDays, BarChart3, Settings, Sun, Moon, LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -38,12 +38,13 @@ interface HeaderProps {
   subscriptionActions?: ReactNode;
 }
 
-type NavIconKey = "dashboard" | "subscriptions" | "calendar" | "statistics" | "settings";
+type NavIconKey = "dashboard" | "subscriptions" | "transactions" | "calendar" | "statistics" | "settings";
 
 /** 导航项配置：路径 / 文案 / 图标 key。 */
 const navItems: Array<{ path: string; labelKey: MessageKey; icon: NavIconKey }> = [
   { path: '/', labelKey: 'nav.dashboard', icon: "dashboard" },
   { path: '/subscriptions', labelKey: 'nav.subscriptions', icon: "subscriptions" },
+  { path: '/transactions', labelKey: 'nav.transactions', icon: "transactions" },
   { path: '/calendar', labelKey: 'nav.calendar', icon: "calendar" },
   { path: '/statistics', labelKey: 'nav.statistics', icon: "statistics" },
   { path: '/settings', labelKey: 'nav.settings', icon: "settings" },
@@ -55,6 +56,8 @@ function renderNavIcon(icon: NavIconKey, className: string) {
       return <LayoutDashboard className={className} />;
     case "subscriptions":
       return <List className={className} />;
+    case "transactions":
+      return <ReceiptText className={className} />;
     case "calendar":
       return <CalendarDays className={className} />;
     case "statistics":

@@ -776,6 +776,7 @@ export const MESSAGE_KEYS = [
   "nav.settings",
   "nav.statistics",
   "nav.subscriptions",
+  "nav.transactions",
   "notFound.home",
   "notFound.title",
   "notification.attemptedChannels",

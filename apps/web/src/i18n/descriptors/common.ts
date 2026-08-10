@@ -47,6 +47,7 @@ export const messages = [
   msg({ id: "common.backToTop", message: "回到顶部" }),
   msg({ id: "nav.dashboard", message: "仪表盘" }),
   msg({ id: "nav.subscriptions", message: "订阅列表" }),
+  msg({ id: "nav.transactions", message: "流水" }),
   msg({ id: "nav.calendar", message: "日历" }),
   msg({ id: "nav.statistics", message: "统计" }),
   msg({ id: "nav.settings", message: "设置" }),

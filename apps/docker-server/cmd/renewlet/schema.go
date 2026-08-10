@@ -31,6 +31,7 @@ const (
 
 var schemaAutodateCollections = []string{
 	"subscriptions",
+	"transactions",
 	"subscription_scheduler_states",
 	"settings",
 	"custom_configs",
@@ -76,6 +77,9 @@ func ensureCollectionsSchema(app core.App) error {
 		return err
 	}
 	if err := ensureSubscriptionsCollection(app, users); err != nil {
+		return err
+	}
+	if err := ensureTransactionsCollection(app, users); err != nil {
 		return err
 	}
 	if err := ensureSubscriptionSchedulerStatesCollection(app, users); err != nil {
@@ -338,6 +342,46 @@ func ensureSubscriptionsCollection(app core.App, users *core.Collection) error {
 		c.AddIndex("idx_subscriptions_user_repeat_reminder", false, "user, repeatReminderEnabled, nextBillingDate, id", "")
 		c.AddIndex("idx_subscriptions_user_repeat_trial_reminder", false, "user, repeatReminderEnabled, status, trialEndDate, id", "")
 		return replaceLegacyLogoURLField, nil
+	})
+}
+
+// transactions 表示实际发生的资金流水；与 subscriptions 仅作可选关联，续费任务不会写入该集合。
+func ensureTransactionsCollection(app core.App, users *core.Collection) error {
+	subscriptions, err := app.FindCollectionByNameOrId("subscriptions")
+	if err != nil {
+		return err
+	}
+	return ensureCollection(app, "transactions", func(c *core.Collection) error {
+		ownerRules(c)
+		fields := []core.Field{
+			userRelation(users),
+			&core.SelectField{Name: "type", Required: true, Values: []string{"expense", "income", "refund"}},
+			&core.TextField{Name: "amount", Required: true, Max: 64, Pattern: `^(0|[1-9][0-9]*)(\.[0-9]+)?$`},
+			&core.TextField{Name: "currency", Required: true, Max: 3, Pattern: `^[A-Z]{3}$`},
+			&core.TextField{Name: "occurredAt", Required: true, Max: 40},
+			&core.TextField{Name: "category", Required: true, Max: 80},
+			&core.TextField{Name: "merchant", Max: 120},
+			&core.TextField{Name: "paymentMethod", Max: 80},
+			&core.RelationField{Name: "subscription", CollectionId: subscriptions.Id, MaxSelect: 1},
+			&core.TextField{Name: "note", Max: 5000},
+			&core.JSONField{Name: "tags", MaxSize: maxSubscriptionTagsFieldSize},
+			&core.SelectField{Name: "source", Required: true, Values: []string{"web", "hermes", "import", "bank", "alipay", "wechat"}},
+			&core.TextField{Name: "sourceRef", Max: 255},
+			&core.TextField{Name: "idempotencyKey", Max: 255},
+		}
+		for _, field := range fields {
+			if err := upsertField(c, field); err != nil {
+				return err
+			}
+		}
+		if err := ensureAutodates(c); err != nil {
+			return err
+		}
+		c.AddIndex("idx_transactions_user_occurred", false, "user, occurredAt, id", "")
+		c.AddIndex("idx_transactions_user_category_occurred", false, "user, category, occurredAt", "")
+		c.AddIndex("idx_transactions_user_subscription", false, "user, subscription, occurredAt", "")
+		c.AddIndex("idx_transactions_user_idempotency", true, "user, source, idempotencyKey", "idempotencyKey != ''")
+		return nil
 	})
 }
 

@@ -38,6 +38,7 @@ type IdleWindowLike = {
 
 const loadDashboard = () => import("@/pages/dashboard");
 const loadSubscriptions = () => import("@/pages/subscriptions");
+const loadTransactions = () => import("@/pages/transactions");
 const loadCalendar = () => import("@/pages/calendar");
 const loadStatistics = () => import("@/pages/statistics");
 const loadSettings = () => import("@/pages/settings");
@@ -111,7 +112,7 @@ async function preloadSubscriptionsPageData(queryClient: QueryClient) {
   ]);
 }
 
-const primaryPrivateRoutePaths = ["/", "/subscriptions", "/calendar", "/statistics", "/settings"] as const;
+const primaryPrivateRoutePaths = ["/", "/subscriptions", "/transactions", "/calendar", "/statistics", "/settings"] as const;
 
 export const routeResources = {
   dashboard: {
@@ -125,6 +126,11 @@ export const routeResources = {
     load: loadSubscriptions,
     fallback: SubscriptionsRouteFallback,
     preloadData: preloadSubscriptionsPageData,
+  },
+  transactions: {
+    path: "/transactions",
+    load: loadTransactions,
+    fallback: SubscriptionsRouteFallback,
   },
   calendar: {
     path: "/calendar",
