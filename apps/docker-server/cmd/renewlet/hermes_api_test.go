@@ -38,7 +38,7 @@ func TestHermesTokenAndTransactionLifecycle(t *testing.T) {
 	if stored.GetString("tokenHash") == created.PlainToken || stored.GetString("tokenHash") == "" {
 		t.Fatal("credential must be stored as a nonempty hash")
 	}
-	if got := strings.Join(apiTokenScopesOrEmpty(stored.Get("scopes")), ","); got != "transactions:read,transactions:write" {
+	if got := strings.Join(apiTokenScopesOrEmpty(stored.Get("scopes")), ","); got != "transactions:read,transactions:write,subscriptions:read,subscriptions:write" {
 		t.Fatalf("unexpected Hermes scopes: %s", got)
 	}
 
@@ -56,6 +56,26 @@ func TestHermesTokenAndTransactionLifecycle(t *testing.T) {
 		if strings.Contains(subscriptions.Body.String(), privateField) {
 			t.Fatalf("subscription candidate leaked %s: %s", privateField, subscriptions.Body.String())
 		}
+	}
+
+	subscriptionCreate := serveTestRequest(t, app, http.MethodPost, "/api/hermes/v1/subscriptions", `{"name":"Hermes Managed","price":"29.90","currency":"CNY","billingCycle":"monthly","category":"software","nextBillingDate":"2026-09-01"}`, bearer)
+	if subscriptionCreate.Code != http.StatusCreated {
+		t.Fatalf("expected Hermes subscription create 201, got %d: %s", subscriptionCreate.Code, subscriptionCreate.Body.String())
+	}
+	managedSubscription := decodeAPISuccessDataForTest[subscriptionResponse](t, subscriptionCreate.Body.Bytes()).Subscription
+	managedID, _ := managedSubscription["id"].(string)
+	if managedID == "" || managedSubscription["autoRenew"] != false || managedSubscription["pinned"] != false {
+		t.Fatalf("unexpected Hermes subscription defaults: %#v", managedSubscription)
+	}
+	subscriptionUpdate := serveTestRequest(t, app, http.MethodPatch, "/api/hermes/v1/subscriptions/"+managedID, `{"price":"39.90","status":"paused"}`, bearer)
+	if subscriptionUpdate.Code != http.StatusOK || !strings.Contains(subscriptionUpdate.Body.String(), `"price":"39.9"`) || !strings.Contains(subscriptionUpdate.Body.String(), `"status":"paused"`) {
+		t.Fatalf("expected Hermes subscription update, got %d: %s", subscriptionUpdate.Code, subscriptionUpdate.Body.String())
+	}
+	otherUser, _ := createRouteTestUser(t, app, "hermes-api-other")
+	otherSubscription := createRouteTestSubscription(t, app, otherUser.Id, map[string]interface{}{"name": "Other Owner"})
+	otherOwnerUpdate := serveTestRequest(t, app, http.MethodPatch, "/api/hermes/v1/subscriptions/"+otherSubscription.Id, `{"price":"1"}`, bearer)
+	if otherOwnerUpdate.Code != http.StatusNotFound {
+		t.Fatalf("Hermes must not update another owner's subscription, got %d: %s", otherOwnerUpdate.Code, otherOwnerUpdate.Body.String())
 	}
 	payload := `{"type":"expense","amount":"19.90","currency":"CNY","occurredAt":"2026-08-09T12:00:00Z","category":"software","merchant":"Example","subscriptionId":"` + subscription.Id + `","tags":["agent"],"idempotencyKey":"msg:test:1"}`
 	transactionCreate := serveTestRequest(t, app, http.MethodPost, "/api/hermes/v1/transactions", payload, bearer)
@@ -95,6 +115,10 @@ func TestHermesTokenAndTransactionLifecycle(t *testing.T) {
 	if deletedTransaction.Code != http.StatusOK {
 		t.Fatalf("expected transaction delete 200, got %d: %s", deletedTransaction.Code, deletedTransaction.Body.String())
 	}
+	deletedSubscription := serveTestRequest(t, app, http.MethodDelete, "/api/hermes/v1/subscriptions/"+managedID, "", bearer)
+	if deletedSubscription.Code != http.StatusOK {
+		t.Fatalf("expected subscription delete 200, got %d: %s", deletedSubscription.Code, deletedSubscription.Body.String())
+	}
 	deletedToken := serveTestRequest(t, app, http.MethodDelete, "/api/app/hermes-tokens/"+created.Token.ID, "", sessionToken)
 	if deletedToken.Code != http.StatusOK {
 		t.Fatalf("expected credential delete 200, got %d: %s", deletedToken.Code, deletedToken.Body.String())
@@ -102,6 +126,10 @@ func TestHermesTokenAndTransactionLifecycle(t *testing.T) {
 	unauthorized := serveTestRequest(t, app, http.MethodGet, "/api/hermes/v1/transactions", "", bearer)
 	if unauthorized.Code != http.StatusUnauthorized {
 		t.Fatalf("deleted credential must be rejected, got %d: %s", unauthorized.Code, unauthorized.Body.String())
+	}
+	unauthorizedSubscription := serveTestRequest(t, app, http.MethodGet, "/api/hermes/v1/subscriptions", "", bearer)
+	if unauthorizedSubscription.Code != http.StatusUnauthorized {
+		t.Fatalf("deleted credential must reject subscription routes, got %d: %s", unauthorizedSubscription.Code, unauthorizedSubscription.Body.String())
 	}
 	if _, err := app.FindRecordById("users", user.Id); err != nil {
 		t.Fatal(err)

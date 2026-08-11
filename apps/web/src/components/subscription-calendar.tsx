@@ -10,6 +10,7 @@
 
 import { useState, useMemo } from 'react';
 import type { Subscription } from '@/types/subscription';
+import type { ApiTransaction } from '@renewlet/shared/schemas/transactions';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 import { useExchangeRates } from '@/hooks/use-exchange-rates';
@@ -40,10 +41,13 @@ import { DaySubscriptionsDialog } from './subscription-calendar-dialogs';
 import type { CalendarDaySubscriptions } from './subscription-calendar-dialogs';
 import { isEffectivelyActiveSubscription } from '@/modules/subscriptions/domain/subscription-status';
 import { resolveSubscriptionPriceReferenceCurrency } from '@/modules/subscriptions/domain/subscription-price-reference';
+import { instantLocalDate } from '@/modules/ledger/domain/monthly-ledger-model';
 
 interface SubscriptionCalendarProps {
   /** 订阅列表（前端 domain 类型）。 */
   subscriptions: Subscription[];
+  /** 实际流水；按用户时区落到每日格子，与订阅事件并列展示。 */
+  transactions?: ApiTransaction[];
   /** 编辑动作交回上层 CRUD 控制器，日历只负责关闭详情并传出当前订阅快照。 */
   onEditSubscription?: (subscription: Subscription) => void;
 }
@@ -60,7 +64,7 @@ const WEEKDAY_REFERENCE_DATES = [
 
 
 /** 续费/到期日历组件。 */
-export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: SubscriptionCalendarProps) => {
+export const SubscriptionCalendar = ({ subscriptions, transactions = [], onEditSubscription }: SubscriptionCalendarProps) => {
   const { t, locale, formatDateTime, formatCurrency } = useI18n();
   const isMobileCalendar = useMediaQuery("(max-width: 639px)");
   // 默认货币来自 Settings（持久化到 SQLite），用于日历底部“预计支出”的换算口径。
@@ -70,6 +74,17 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
   const today = todayDateOnlyInTimeZone(new Date(), settings?.timezone ?? "UTC");
   const { convert, getCurrencySymbol, loading: ratesLoading, sourceDate: ratesSourceDate } = useExchangeRates(settings?.exchangeRateProvider);
   const currencyRatesReady = Boolean(ratesSourceDate) && !ratesLoading;
+
+  const transactionsByDate = useMemo(() => {
+    const map = new Map<string, ApiTransaction[]>();
+    for (const transaction of transactions) {
+      const dateKey = instantLocalDate(transaction.occurredAt, settings?.timezone ?? "UTC");
+      const day = map.get(dateKey) ?? [];
+      day.push(transaction);
+      map.set(dateKey, day);
+    }
+    return map;
+  }, [transactions, settings?.timezone]);
 
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedSubscription, setSelectedSubscription] = useState<Subscription | null>(null);
@@ -115,6 +130,9 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
   const monthlySummary = useMemo(() => {
     let renewalsCount = 0;
     let estimatedSpending = 0;
+    let actualSpending = 0;
+    let actualIncome = 0;
+    let actualRefund = 0;
 
     for (const [dateKey, daySubs] of subscriptionsByDate.entries()) {
       if (!isSameMonthDateOnly(dateKey, dateToDateOnly(currentMonth))) continue;
@@ -125,8 +143,18 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
       }
     }
 
-    return { renewalsCount, estimatedSpending };
-  }, [subscriptionsByDate, currentMonth, convert, defaultCurrency]);
+    for (const [dateKey, dayTransactions] of transactionsByDate.entries()) {
+      if (!isSameMonthDateOnly(dateKey, dateToDateOnly(currentMonth))) continue;
+      for (const transaction of dayTransactions) {
+        const value = convert(transaction.amount, transaction.currency, defaultCurrency);
+        if (transaction.type === "expense") actualSpending += value;
+        else if (transaction.type === "income") actualIncome += value;
+        else actualRefund += value;
+      }
+    }
+
+    return { renewalsCount, estimatedSpending, actualSpending, actualIncome, actualRefund };
+  }, [subscriptionsByDate, transactionsByDate, currentMonth, convert, defaultCurrency]);
 
   // 生成当前月视图需要展示的日期网格（包含前后补齐的周）
   const calendarDays = useMemo(() => {
@@ -149,10 +177,11 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
           date: day,
           dateKey,
           subscriptions: subscriptionsByDate.get(dateKey) || [],
+          transactions: transactionsByDate.get(dateKey) || [],
         };
       })
-      .filter((group) => group.subscriptions.length > 0);
-  }, [calendarDays, currentMonth, subscriptionsByDate]);
+      .filter((group) => group.subscriptions.length > 0 || group.transactions.length > 0);
+  }, [calendarDays, currentMonth, subscriptionsByDate, transactionsByDate]);
 
   const goToPreviousMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
   const goToNextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
@@ -359,6 +388,10 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
               {calendarDays.map((day) => {
                 const dateKey = format(day, 'yyyy-MM-dd');
                 const daySubs = subscriptionsByDate.get(dateKey) || [];
+                const dayTransactions = transactionsByDate.get(dateKey) || [];
+                const dayExpense = dayTransactions
+                  .filter((item) => item.type === "expense")
+                  .reduce((sum, item) => sum + convert(item.amount, item.currency, defaultCurrency), 0);
                 const isCurrentMonth = isSameMonth(day, currentMonth);
                 const isDayToday = isToday(day);
                 const dayLabel = formatDateTime(day, { month: "short", day: "numeric" });
@@ -375,7 +408,7 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
                     >
                       {format(day, 'd')}
                     </span>
-                    <span className="flex h-4 items-center justify-center">
+                    <span className="flex min-h-4 flex-col items-center justify-center">
                       {daySubs.length === 1 && (
                         <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
                       )}
@@ -384,6 +417,11 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
                           {daySubs.length}
                         </span>
                       )}
+                      {dayExpense > 0 ? (
+                        <span className="max-w-full truncate text-[8px] font-semibold leading-3 text-rose-500">
+                          {formatCurrency(dayExpense, defaultCurrency)}
+                        </span>
+                      ) : null}
                     </span>
                   </>
                 );
@@ -444,7 +482,7 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
                             {t("calendar.dayRenewalCount", {
                               date: formatDateTime(group.date, { month: "short", day: "numeric" }),
                               count: group.subscriptions.length,
-                            })}
+                            })} · {group.transactions.length} 笔流水
                           </span>
                         </div>
                         <div className="grid min-w-0 max-w-full grid-cols-1 gap-2">
@@ -467,6 +505,23 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
                               </p>
                             </button>
                           ))}
+                          {group.transactions.map((transaction) => (
+                            <div
+                              key={transaction.id}
+                              className="flex min-h-14 min-w-0 max-w-full items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-3"
+                              data-testid="calendar-mobile-transaction-item"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-medium text-foreground">{transaction.merchant || transaction.category}</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                  {transaction.type === "expense" ? "实际支出" : transaction.type === "income" ? "实际收入" : "实际退款"} · {transaction.category}
+                                </p>
+                              </div>
+                              <p className={cn("max-w-[45%] shrink-0 truncate text-right text-sm font-semibold", transaction.type === "expense" ? "text-rose-500" : transaction.type === "refund" ? "text-amber-500" : "text-emerald-500")}>
+                                {transaction.type === "expense" ? "−" : "+"}{formatCurrency(transaction.amount, transaction.currency)}
+                              </p>
+                            </div>
+                          ))}
                         </div>
                       </section>
                     );
@@ -486,6 +541,16 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
             {calendarDays.map((day) => {
               const dateKey = format(day, 'yyyy-MM-dd');
               const daySubs = subscriptionsByDate.get(dateKey) || [];
+              const dayTransactions = transactionsByDate.get(dateKey) || [];
+              const dayExpense = dayTransactions
+                .filter((item) => item.type === "expense")
+                .reduce((sum, item) => sum + convert(item.amount, item.currency, defaultCurrency), 0);
+              const dayIncome = dayTransactions
+                .filter((item) => item.type === "income")
+                .reduce((sum, item) => sum + convert(item.amount, item.currency, defaultCurrency), 0);
+              const dayRefund = dayTransactions
+                .filter((item) => item.type === "refund")
+                .reduce((sum, item) => sum + convert(item.amount, item.currency, defaultCurrency), 0);
               const isCurrentMonth = isSameMonth(day, currentMonth);
               const isDayToday = isToday(day);
 
@@ -513,8 +578,11 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
 
                   {/* 订阅项 */}
                   <div className="grid gap-0.5">
+                    {dayExpense > 0 ? <div className="truncate rounded bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-rose-500">支出 {formatCurrency(dayExpense, defaultCurrency)}</div> : null}
+                    {dayIncome > 0 ? <div className="truncate rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-500">收入 {formatCurrency(dayIncome, defaultCurrency)}</div> : null}
+                    {dayRefund > 0 ? <div className="truncate rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-500">退款 {formatCurrency(dayRefund, defaultCurrency)}</div> : null}
                     <TooltipProvider delayDuration={200}>
-                      {daySubs.slice(0, 2).map((sub) => (
+                      {daySubs.slice(0, dayTransactions.length > 0 ? 1 : 2).map((sub) => (
                         <Tooltip key={sub.id}>
                           <TooltipTrigger asChild>
                             <button
@@ -537,12 +605,12 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
                           </TooltipContent>
                         </Tooltip>
                       ))}
-                      {daySubs.length > 2 && (
+                      {daySubs.length > (dayTransactions.length > 0 ? 1 : 2) && (
                         <button
                           onClick={() => handleShowDayList(day, daySubs)}
                           className="w-full cursor-pointer text-center text-xs text-primary hover:text-primary-glow hover:underline"
                         >
-                          {t("calendar.more", { count: daySubs.length - 2 })}
+                          {t("calendar.more", { count: daySubs.length - (dayTransactions.length > 0 ? 1 : 2) })}
                         </button>
                       )}
                     </TooltipProvider>
@@ -555,7 +623,7 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
 
         {/* 月度汇总 */}
         <div className="mt-4 border-t border-border pt-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
             <div className="text-sm">
               <span className="text-muted-foreground">{t("calendar.monthlyRenewals")}</span>
               <p className="font-semibold text-foreground mt-1">
@@ -567,6 +635,18 @@ export const SubscriptionCalendar = ({ subscriptions, onEditSubscription }: Subs
               <p className="font-semibold text-foreground mt-1">
                 {formatCurrency(monthlySummary.estimatedSpending, defaultCurrency)}
               </p>
+            </div>
+            <div className="text-sm lg:text-right">
+              <span className="text-muted-foreground">本月实际支出</span>
+              <p className="mt-1 font-semibold text-rose-500">{formatCurrency(monthlySummary.actualSpending, defaultCurrency)}</p>
+            </div>
+            <div className="text-sm text-right">
+              <span className="text-muted-foreground">本月实际收入</span>
+              <p className="mt-1 font-semibold text-emerald-500">{formatCurrency(monthlySummary.actualIncome, defaultCurrency)}</p>
+            </div>
+            <div className="text-sm lg:text-right">
+              <span className="text-muted-foreground">本月实际退款</span>
+              <p className="mt-1 font-semibold text-amber-500">{formatCurrency(monthlySummary.actualRefund, defaultCurrency)}</p>
             </div>
           </div>
         </div>

@@ -39,11 +39,12 @@ Sign in with `demo@renewlet.local` / `renewlet-demo`. The demo resets regularly,
 - Reminder jobs based on each user's IANA time zone, local notification time, reminder days, repeat reminders, delivery history, and failed-send retries.
 - Notifications through Telegram, Notifyx, Webhook, WeCom Bot, DingTalk Bot, SMTP email, Bark, ServerChan, Discord, and PushPlus.
 - Account security with authenticator codes, one-time recovery codes, and passkey sign-in.
+- Monthly ledger comparing subscription commitments with actual transactions, daily calendar spending, and 12-month income/expense/refund statistics.
 - Monthly and yearly cost normalization, budget usage, category charts, payment-method charts, and inactive-subscription savings.
 - AI recognition for bill screenshots, notes, CSV/TSV, and pasted table text; drafts are reviewed before import.
 - Global private ICS feed and per-subscription calendar feeds.
 - Public subscription status pages with per-subscription visibility and optional price display.
-- Dedicated [Hermes integration](docs/hermes-integration.md) for safely reading, recording, correcting, and deleting actual transactions.
+- Dedicated [Hermes integration](docs/hermes-integration.md) for actual transactions plus owner-scoped subscription creation, updates, and confirmed deletion.
 - Import and export Renewlet data, plus Wallos file imports.
 - Uploaded logos, image URLs, built-in icon sources, and favicon fallback suggestions.
 - Docker deployment with React, Go/PocketBase, SQLite, and static assets in one container.

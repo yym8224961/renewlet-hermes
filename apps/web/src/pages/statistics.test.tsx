@@ -39,6 +39,7 @@ const mocks = vi.hoisted(() => ({
   useSettings: vi.fn(),
   useSubscriptionCrud: vi.fn(),
   useSubscriptions: vi.fn(),
+  useTransactions: vi.fn(),
 }));
 
 vi.mock("@/components/header", () => ({
@@ -164,6 +165,10 @@ vi.mock("@/hooks/use-settings", () => ({
 
 vi.mock("@/hooks/use-subscriptions", () => ({
   useSubscriptions: mocks.useSubscriptions,
+}));
+
+vi.mock("@/hooks/use-transactions", () => ({
+  useTransactions: mocks.useTransactions,
 }));
 
 vi.mock("@/modules/subscriptions/application/use-subscription-crud", () => ({
@@ -295,6 +300,10 @@ describe("Statistics page", () => {
         subscription({ id: "paused", status: "paused", price: "10" }),
         subscription({ id: "cancelled", status: "cancelled", price: "20" }),
       ],
+      isPending: false,
+    });
+    mocks.useTransactions.mockReturnValue({
+      data: { transactions: [], total: 0 },
       isPending: false,
     });
   });

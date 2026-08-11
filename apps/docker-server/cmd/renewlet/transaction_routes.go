@@ -3,6 +3,8 @@ package main
 // transaction_routes.go 提供与 Cloudflare Worker 同形的实际流水 CRUD。
 // subscription 只是可选 owner-safe 关联；本文件不会被订阅续费流程调用。
 import (
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -13,6 +15,11 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 )
+
+type transactionCursorPayload struct {
+	OccurredAt string `json:"occurredAt"`
+	ID         string `json:"id"`
+}
 
 type transactionWriteRequest struct {
 	Type           optionalJSONField[string]   `json:"type"`
@@ -107,19 +114,62 @@ func handleTransactionsList(app core.App, e *core.RequestEvent) error {
 			countParts = append(countParts, "[[occurredAt]] "+item.operator+" {:"+item.query+"}")
 		}
 	}
-	rows, err := app.FindRecordsByFilter("transactions", strings.Join(filterParts, " && "), "-occurredAt,-id", limit, 0, params)
+	countParams := dbx.Params{}
+	for key, value := range params {
+		countParams[key] = value
+	}
+	if value := strings.TrimSpace(e.Request.URL.Query().Get("cursor")); value != "" {
+		cursor, err := parseTransactionCursor(value)
+		if err != nil {
+			return e.BadRequestError("INVALID_CURSOR", err)
+		}
+		params["cursorOccurredAt"] = cursor.OccurredAt
+		params["cursorId"] = cursor.ID
+		filterParts = append(filterParts, "(occurredAt < {:cursorOccurredAt} || (occurredAt = {:cursorOccurredAt} && id < {:cursorId}))")
+	}
+	rows, err := app.FindRecordsByFilter("transactions", strings.Join(filterParts, " && "), "-occurredAt,-id", limit+1, 0, params)
 	if err != nil {
 		return e.InternalServerError("TRANSACTIONS_LIST_FAILED", err)
 	}
-	items := make([]map[string]interface{}, 0, len(rows))
-	for _, row := range rows {
+	pageRows := rows
+	var nextCursor *string
+	if len(rows) > limit {
+		pageRows = rows[:limit]
+		value := encodeTransactionCursor(pageRows[len(pageRows)-1])
+		nextCursor = &value
+	}
+	items := make([]map[string]interface{}, 0, len(pageRows))
+	for _, row := range pageRows {
 		items = append(items, transactionAPIFromRecord(row))
 	}
-	total, err := app.CountRecords("transactions", dbx.NewExp(strings.Join(countParts, " AND "), params))
+	total, err := app.CountRecords("transactions", dbx.NewExp(strings.Join(countParts, " AND "), countParams))
 	if err != nil {
 		return e.InternalServerError("TRANSACTIONS_COUNT_FAILED", err)
 	}
-	return apiSuccessJSON(e, http.StatusOK, transactionsListResponse{Transactions: items, NextCursor: nil, Total: total})
+	return apiSuccessJSON(e, http.StatusOK, transactionsListResponse{Transactions: items, NextCursor: nextCursor, Total: total})
+}
+
+func parseTransactionCursor(value string) (transactionCursorPayload, error) {
+	var cursor transactionCursorPayload
+	data, err := base64.StdEncoding.DecodeString(value)
+	if err != nil {
+		return cursor, err
+	}
+	if err := json.Unmarshal(data, &cursor); err != nil {
+		return cursor, err
+	}
+	if strings.TrimSpace(cursor.ID) == "" {
+		return cursor, errors.New("invalid cursor")
+	}
+	if _, err := time.Parse(time.RFC3339, cursor.OccurredAt); err != nil {
+		return cursor, errors.New("invalid cursor")
+	}
+	return cursor, nil
+}
+
+func encodeTransactionCursor(record *core.Record) string {
+	data, _ := json.Marshal(transactionCursorPayload{OccurredAt: record.GetString("occurredAt"), ID: record.Id})
+	return base64.StdEncoding.EncodeToString(data)
 }
 
 func findOwnedTransaction(app core.App, e *core.RequestEvent) (*core.Record, error) {

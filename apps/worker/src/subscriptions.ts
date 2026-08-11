@@ -72,8 +72,14 @@ export async function createSubscription(request: Request, env: Env): Promise<Re
   const locale = requestLocale(request);
   const auth = await requireAuth(request, env);
   const body = parseSubscriptionBodyForStorage(await readJson(request, subscriptionCreateBodySchema, locale), locale);
+  const row = await createSubscriptionForUser(env, auth.user.id, body);
+  return successJson(subscriptionPayloadSchema.parse({ subscription: toApiSubscription(row) }), { status: 201 });
+}
+
+/** 两个认证适配面共用的订阅创建 seam：session route 与 Hermes route 都只传 owner + 完整存储 body。 */
+export async function createSubscriptionForUser(env: Env, userId: string, body: SubscriptionBody): Promise<SubscriptionRow> {
   const timestamp = nowIso();
-  const row = toSubscriptionRow(newId("sub"), auth.user.id, body, timestamp, timestamp);
+  const row = toSubscriptionRow(newId("sub"), userId, body, timestamp, timestamp);
   await env.DB.prepare(`
     INSERT INTO subscriptions (
       id, user_id, name, logo, price, currency, billing_cycle, custom_days, custom_cycle_unit, one_time_term_count, one_time_term_unit,
@@ -82,8 +88,8 @@ export async function createSubscription(request: Request, env: Env): Promise<Re
       reminder_days, repeat_reminder_enabled, repeat_reminder_interval, repeat_reminder_window, cost_sharing_json, extra_json, created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(...subscriptionRowValues(row)).run();
-  await refreshSubscriptionDerivedState(env, auth.user.id, { resetAutoRenewCheck: true });
-  return successJson(subscriptionPayloadSchema.parse({ subscription: toApiSubscription(row) }), { status: 201 });
+  await refreshSubscriptionDerivedState(env, userId, { resetAutoRenewCheck: true });
+  return row;
 }
 
 /** 更新订阅先合并为完整 create body，再转换为 D1 row，模拟 PocketBase hook 的最终规范化效果。 */
@@ -93,10 +99,22 @@ export async function updateSubscription(request: Request, env: Env, id: string)
   const existing = await getSubscription(env, auth.user.id, id);
   if (!existing) throw new HttpError(404, serverText(locale, "subscription.notFound"));
   const patch = await readJson(request, subscriptionUpdateBodySchema, locale);
+  const merged = await updateSubscriptionForUser(env, auth.user.id, existing, stripUndefined(patch), locale);
+  return successJson(subscriptionPayloadSchema.parse({ subscription: toApiSubscription(merged) }));
+}
+
+/** owner-safe 订阅更新 seam；调用方必须先取得同一 owner 的 existing row。 */
+export async function updateSubscriptionForUser(
+  env: Env,
+  userId: string,
+  existing: SubscriptionRow,
+  patch: Record<string, unknown>,
+  locale: ReturnType<typeof requestLocale>,
+): Promise<SubscriptionRow> {
   const timestamp = nowIso();
   // Worker 没有 PocketBase hook 可二次归一；切换计费类型时先清理互斥字段，再合并 patch 走同一套 create schema。
-  const mergedBody = parseSubscriptionBodyForStorage(mergeSubscriptionPatchForStorage(toBody(existing), stripUndefined(patch)), locale);
-  const merged = toSubscriptionRow(existing.id, auth.user.id, mergedBody, existing.created_at, timestamp);
+  const mergedBody = parseSubscriptionBodyForStorage(mergeSubscriptionPatchForStorage(toBody(existing), patch), locale);
+  const merged = toSubscriptionRow(existing.id, userId, mergedBody, existing.created_at, timestamp);
   await env.DB.prepare(`
     UPDATE subscriptions SET
       name = ?, logo = ?, price = ?, currency = ?, billing_cycle = ?, custom_days = ?, custom_cycle_unit = ?,
@@ -135,20 +153,29 @@ export async function updateSubscription(request: Request, env: Env, id: string)
     merged.cost_sharing_json,
     merged.extra_json,
     timestamp,
-    auth.user.id,
-    id,
+    userId,
+    existing.id,
   ).run();
-  await refreshSubscriptionDerivedState(env, auth.user.id, { resetAutoRenewCheck: true });
-  return successJson(subscriptionPayloadSchema.parse({ subscription: toApiSubscription(merged) }));
+  await refreshSubscriptionDerivedState(env, userId, { resetAutoRenewCheck: true });
+  return merged;
 }
 
 export async function deleteSubscription(request: Request, env: Env, id: string): Promise<Response> {
   const locale = requestLocale(request);
   const auth = await requireAuth(request, env);
-  const result = await env.DB.prepare("DELETE FROM subscriptions WHERE user_id = ? AND id = ?").bind(auth.user.id, id).run();
-  if ((result.meta.changes ?? 0) === 0) throw new HttpError(404, serverText(locale, "subscription.notFound"));
-  await refreshSubscriptionDerivedState(env, auth.user.id, { resetAutoRenewCheck: true });
+  await deleteSubscriptionForUser(env, auth.user.id, id, locale);
   return ok();
+}
+
+export async function deleteSubscriptionForUser(
+  env: Env,
+  userId: string,
+  id: string,
+  locale: ReturnType<typeof requestLocale>,
+): Promise<void> {
+  const result = await env.DB.prepare("DELETE FROM subscriptions WHERE user_id = ? AND id = ?").bind(userId, id).run();
+  if ((result.meta.changes ?? 0) === 0) throw new HttpError(404, serverText(locale, "subscription.notFound"));
+  await refreshSubscriptionDerivedState(env, userId, { resetAutoRenewCheck: true });
 }
 
 /** 手动续订只允许当前 owner 的手动周期订阅；id 与 user_id 同查，避免通过续订错误枚举他人数据。 */
@@ -208,7 +235,7 @@ export function normalizeSubscriptionBodyForStorage(body: unknown): Subscription
   };
 }
 
-function parseSubscriptionBodyForStorage(body: unknown, locale: ReturnType<typeof requestLocale>): SubscriptionBody {
+export function parseSubscriptionBodyForStorage(body: unknown, locale: ReturnType<typeof requestLocale>): SubscriptionBody {
   try {
     return normalizeSubscriptionBodyForStorage(body);
   } catch (error) {
@@ -318,7 +345,7 @@ export function subscriptionRowValues(row: SubscriptionRow): unknown[] {
   ];
 }
 
-function stripUndefined<T extends Record<string, unknown>>(value: T): Record<string, unknown> {
+export function stripUndefined<T extends Record<string, unknown>>(value: T): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined));
 }
 

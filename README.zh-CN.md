@@ -39,11 +39,12 @@ Renewlet 是一个自托管订阅账本，用来记录周期扣费并发送续�
 - 续费提醒：按用户 IANA 时区、本地提醒时间、提前天数、重复提醒、发送历史和失败重试生成任务。
 - 通知渠道：Telegram、Notifyx、Webhook、企业微信机器人、钉钉机器人、SMTP 邮件、Bark、Server酱、Discord 和 PushPlus。
 - 账户安全：身份验证器验证码、一次性恢复码和通行密钥登录。
+- 月度总账：把订阅承诺与实际流水放在同月对照；日历显示每日开销，统计按月汇总支出、收入和退款。
 - 支出统计：月/年成本折算、预算使用、分类图表、付款方式图表和停用订阅节省。
 - AI 识别：从账单截图、备忘录、CSV/TSV 或表格文本生成订阅草稿，确认后再导入。
 - 日历订阅：全局私有 ICS Feed 和单个订阅 Feed。
 - 公开订阅状态页：按订阅控制是否公开，并可选择是否展示金额。
-- [Hermes 专用接入](docs/hermes-integration.md)：让赫妹安全地读取、记录、修正和删除实际流水。
+- [Hermes 专用接入](docs/hermes-integration.md)：让赫妹安全地记录实际流水，并增添、修改或经确认后删除用户自己的订阅。
 - 数据迁移：导入导出 Renewlet 数据，并支持 Wallos 文件迁入。
 - Logo 来源：上传 Logo、图片链接、内置图标来源和 favicon 候选。
 - Docker 部署：React、Go/PocketBase、SQLite 和静态资源运行在同一个容器中。

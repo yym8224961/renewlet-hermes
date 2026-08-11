@@ -25,6 +25,7 @@ func runSchemaDataMigrations(app core.App) error {
 		{Name: "legacy_hash_only_calendar_feeds_v1", Run: deleteLegacyHashOnlyCalendarFeeds},
 		{Name: "cost_sharing_current_user_payer_shape_v1", Run: migrateCostSharingCurrentUserPayerShape},
 		{Name: "invalid_subscription_logos_v1", Run: cleanupInvalidSubscriptionLogos},
+		{Name: "hermes_subscription_scopes_v1", Run: migrateHermesSubscriptionScopes},
 	}
 	for _, migration := range migrations {
 		if err := runSchemaDataMigration(app, migration.Name, migration.Run); err != nil {
@@ -32,6 +33,29 @@ func runSchemaDataMigrations(app core.App) error {
 		}
 	}
 	return nil
+}
+
+func migrateHermesSubscriptionScopes(app core.App) error {
+	for offset := 0; ; offset += 200 {
+		records, err := app.FindRecordsByFilter("api_tokens", "tokenPrefix ~ 'rlh_'", "created,id", 200, offset)
+		if err != nil {
+			return err
+		}
+		for _, record := range records {
+			record.Set("scopes", []string{
+				hermesTransactionsReadScope,
+				hermesTransactionsWriteScope,
+				hermesSubscriptionsReadScope,
+				hermesSubscriptionsWriteScope,
+			})
+			if err := app.Save(record); err != nil {
+				return err
+			}
+		}
+		if len(records) < 200 {
+			return nil
+		}
+	}
 }
 
 func runSchemaDataMigration(app core.App, name string, run func(core.App) error) error {

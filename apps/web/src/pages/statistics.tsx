@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 import { useReportExchangeRates } from '@/hooks/use-report-exchange-rates';
 import { moneyToNumber } from "@renewlet/shared/money";
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
@@ -40,10 +41,18 @@ import { resolveSubscriptionPriceReferenceCurrency } from '@/modules/subscriptio
 import { useI18n } from '@/i18n/I18nProvider';
 import { useDeferredDialogCleanup } from '@/hooks/use-deferred-dialog-cleanup';
 import { todayDateOnlyInTimeZone } from '@/lib/time/date-only';
+import { useTransactions } from '@/hooks/use-transactions';
+import { buildMonthlyCashflowSeries, buildMonthlyLedgerModel, instantLocalDate } from '@/modules/ledger/domain/monthly-ledger-model';
 
 /** 空订阅数组：用于在数据未加载完成时提供稳定引用，避免 useMemo 依赖抖动。 */
 const EMPTY_SUBSCRIPTIONS: Subscription[] = [];
 const STATISTICS_DONUT_CHART_HEIGHT = 220;
+
+function monthOffset(month: string, offset: number): string {
+  const date = new Date(`${month}-01T00:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() + offset);
+  return date.toISOString().slice(0, 7);
+}
 
 type ChartValueKind = "currency" | "number";
 
@@ -134,6 +143,7 @@ const StatBox = ({ value, label, icon, variant = 'default', description }: StatB
 /** 统计分析页组件。 */
 const Statistics = () => {
   const subscriptionsQuery = useSubscriptions();
+  const transactionsQuery = useTransactions();
   const subscriptions = subscriptionsQuery.data ?? EMPTY_SUBSCRIPTIONS;
   const settingsQuery = useSettings();
   const settings = settingsQuery.data;
@@ -151,6 +161,26 @@ const Statistics = () => {
   const { convert, loading: ratesLoading, refresh: refreshRates, lastUpdated, error: ratesError, sourceDate: ratesSourceDate } = useReportExchangeRates(settings?.exchangeRateProvider);
   const currencyRatesReady = Boolean(ratesSourceDate) && !ratesLoading;
   const stats = useStatisticsModel(subscriptions, config, monthlyBudget, defaultCurrency, convert, timeZone, locale, personalCostBasis ? "personal" : "total");
+  const currentLedgerMonth = useMemo(() => instantLocalDate(new Date().toISOString(), timeZone).slice(0, 7), [timeZone]);
+  const cashflowMonths = useMemo(
+    () => Array.from({ length: 12 }, (_, index) => monthOffset(currentLedgerMonth, index - 11)),
+    [currentLedgerMonth],
+  );
+  const cashflowSeries = useMemo(() => buildMonthlyCashflowSeries({
+    months: cashflowMonths,
+    timeZone,
+    defaultCurrency,
+    transactions: transactionsQuery.data?.transactions ?? [],
+    convert,
+  }), [cashflowMonths, timeZone, defaultCurrency, transactionsQuery.data?.transactions, convert]);
+  const currentLedger = useMemo(() => buildMonthlyLedgerModel({
+    month: currentLedgerMonth,
+    timeZone,
+    defaultCurrency,
+    subscriptions,
+    transactions: transactionsQuery.data?.transactions ?? [],
+    convert,
+  }), [currentLedgerMonth, timeZone, defaultCurrency, subscriptions, transactionsQuery.data?.transactions, convert]);
   const {
     editingSubscription,
     editDialogOpen,
@@ -284,7 +314,7 @@ const Statistics = () => {
   };
 
   // 汇率 hook 有内置 fallback；远端刷新中继续渲染统计内容，避免切页后因为第三方汇率慢而整页回退骨架。
-  if (subscriptionsQuery.isPending || settingsQuery.isPending) {
+  if (subscriptionsQuery.isPending || settingsQuery.isPending || transactionsQuery.isPending) {
     return (
       <div className="app-page bg-background">
         <Header onAddSubscription={handleAddSubscription} availableTags={availableTags} />
@@ -395,6 +425,43 @@ const Statistics = () => {
               description={t("statistics.annualSavingsDescription")}
             />
           </div>
+        </section>
+
+        <section className="mb-8" data-testid="statistics-actual-cashflow">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold text-foreground">实际现金流</h2>
+            <p className="mt-1 text-sm text-muted-foreground">按发生时间转换到用户时区；退款单独列出，净现金流 = 收入 + 退款 − 支出。</p>
+          </div>
+          <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatBox value={formatCurrency(currentLedger.expense, defaultCurrency)} label={`${currentLedgerMonth} 实际支出`} variant="warning" />
+            <StatBox value={formatCurrency(currentLedger.income, defaultCurrency)} label={`${currentLedgerMonth} 实际收入`} variant="success" />
+            <StatBox value={formatCurrency(currentLedger.refund, defaultCurrency)} label={`${currentLedgerMonth} 实际退款`} variant="success" />
+            <StatBox value={formatCurrency(currentLedger.netCashflow, defaultCurrency)} label={`${currentLedgerMonth} 净现金流`} variant={currentLedger.netCashflow >= 0 ? "success" : "warning"} />
+          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">过去 12 个月完整收支</CardTitle>
+              <CardDescription>每一行都来自已记录的实际流水，已追完所有分页。</CardDescription>
+            </CardHeader>
+            <CardContent className="overflow-x-auto p-0">
+              <table className="w-full min-w-[640px] text-sm">
+                <thead className="border-b bg-muted/30 text-left text-xs text-muted-foreground">
+                  <tr><th className="px-4 py-3 font-medium">月份</th><th className="px-4 py-3 text-right font-medium">支出</th><th className="px-4 py-3 text-right font-medium">收入</th><th className="px-4 py-3 text-right font-medium">退款</th><th className="px-4 py-3 text-right font-medium">净现金流</th></tr>
+                </thead>
+                <tbody>
+                  {cashflowSeries.map((item) => (
+                    <tr key={item.month} className="border-b last:border-0">
+                      <td className="px-4 py-3 font-medium">{item.month}</td>
+                      <td className="px-4 py-3 text-right text-rose-500">{formatCurrency(item.expense, defaultCurrency)}</td>
+                      <td className="px-4 py-3 text-right text-emerald-500">{formatCurrency(item.income, defaultCurrency)}</td>
+                      <td className="px-4 py-3 text-right text-amber-500">{formatCurrency(item.refund, defaultCurrency)}</td>
+                      <td className={cn("px-4 py-3 text-right font-semibold", item.netCashflow >= 0 ? "text-emerald-500" : "text-rose-500")}>{formatCurrency(item.netCashflow, defaultCurrency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
         </section>
 
         <StatisticsTrendChart

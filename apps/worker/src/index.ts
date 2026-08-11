@@ -77,10 +77,13 @@ import {
   createHermesToken,
   deleteHermesToken,
   hermesCreateTransaction,
+  hermesCreateSubscription,
+  hermesDeleteSubscription,
   hermesDeleteTransaction,
   hermesListTransactions,
   hermesListSubscriptionOptions,
   hermesUpdateTransaction,
+  hermesUpdateSubscription,
   listHermesTokens,
 } from "./hermes-api";
 import {
@@ -329,6 +332,11 @@ app.route("/api/public", publicRoutes);
 const hermesRoutes = newAppRouter();
 defineRoute(hermesRoutes, "/v1/subscriptions", {
   GET: (context) => hermesListSubscriptionOptions(context.req.raw, context.env),
+  POST: (context) => hermesCreateSubscription(context.req.raw, context.env),
+});
+defineRoute(hermesRoutes, "/v1/subscriptions/:id", {
+  PATCH: (context) => hermesUpdateSubscription(context.req.raw, context.env, routeParam(context, "id")),
+  DELETE: (context) => hermesDeleteSubscription(context.req.raw, context.env, routeParam(context, "id")),
 });
 defineRoute(hermesRoutes, "/v1/transactions", {
   GET: (context) => hermesListTransactions(context.req.raw, context.env),

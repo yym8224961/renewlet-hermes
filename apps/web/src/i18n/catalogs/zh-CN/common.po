@@ -431,7 +431,7 @@ msgstr "没有匹配结果"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:50
 msgid "nav.transactions"
-msgstr "流水"
+msgstr "月度总账"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:111

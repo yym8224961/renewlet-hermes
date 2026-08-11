@@ -3,7 +3,7 @@ import { publicApiService } from "@/services/public-api-service";
 
 const PUBLIC_API_TOKENS_QUERY_KEY = ["hermes-tokens"] as const;
 
-/** Hermes token 只承载流水读写权限；React Query 缓存不保存明文 token。 */
+/** Hermes token 只承载流水与订阅读写权限；React Query 缓存不保存明文 token。 */
 export function usePublicApiTokens() {
   return useQuery({
     queryKey: PUBLIC_API_TOKENS_QUERY_KEY,

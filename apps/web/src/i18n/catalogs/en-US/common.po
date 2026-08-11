@@ -431,7 +431,7 @@ msgstr "No matches"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:50
 msgid "nav.transactions"
-msgstr "Transactions"
+msgstr "Monthly ledger"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:111

@@ -35,7 +35,9 @@ func normalizeAPITokenRecord(record *core.Record) error {
 	record.Set("tokenPrefix", tokenPrefix)
 	scopes, err := apiTokenScopesFromValue(record.Get("scopes"))
 	legacyRead := err == nil && strings.HasPrefix(tokenPrefix, "rlt_") && len(scopes) == 1 && scopes[0] == "read"
-	hermesLedger := err == nil && strings.HasPrefix(tokenPrefix, "rlh_") && len(scopes) == 2 && scopes[0] == "transactions:read" && scopes[1] == "transactions:write"
+	hermesLedger := err == nil && strings.HasPrefix(tokenPrefix, "rlh_") && len(scopes) == 4 &&
+		scopes[0] == hermesTransactionsReadScope && scopes[1] == hermesTransactionsWriteScope &&
+		scopes[2] == hermesSubscriptionsReadScope && scopes[3] == hermesSubscriptionsWriteScope
 	if !legacyRead && !hermesLedger {
 		return errors.New("API_TOKEN_SCOPES_INVALID")
 	}

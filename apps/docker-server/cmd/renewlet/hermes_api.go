@@ -1,6 +1,6 @@
 package main
 
-// hermes_api.go 是赫妹唯一的外部写入边界。它只接受 rlh_ 凭据和显式流水 scope，
+// hermes_api.go 是赫妹唯一的外部写入边界。它只接受 rlh_ 凭据和显式账本 scope，
 // 不复用浏览器 session，也不恢复已移除的通用 OpenAPI 订阅读取能力。
 import (
 	"database/sql"
@@ -15,8 +15,10 @@ import (
 )
 
 const (
-	hermesTransactionsReadScope  = "transactions:read"
-	hermesTransactionsWriteScope = "transactions:write"
+	hermesTransactionsReadScope   = "transactions:read"
+	hermesTransactionsWriteScope  = "transactions:write"
+	hermesSubscriptionsReadScope  = "subscriptions:read"
+	hermesSubscriptionsWriteScope = "subscriptions:write"
 )
 
 type hermesTransactionCreateRequest struct {
@@ -46,6 +48,66 @@ type hermesSubscriptionOption struct {
 
 type hermesSubscriptionOptionsResponse struct {
 	Subscriptions []hermesSubscriptionOption `json:"subscriptions"`
+}
+
+// Hermes 的订阅写入面刻意小于网页表单；展示、提醒、分摊和扩展元数据由服务端安全默认值接管。
+type hermesSubscriptionWriteRequest struct {
+	Name             optionalJSONField[string]   `json:"name"`
+	Price            optionalJSONField[string]   `json:"price"`
+	Currency         optionalJSONField[string]   `json:"currency"`
+	BillingCycle     optionalJSONField[string]   `json:"billingCycle"`
+	CustomDays       optionalJSONField[int]      `json:"customDays"`
+	CustomCycleUnit  optionalJSONField[string]   `json:"customCycleUnit"`
+	OneTimeTermCount optionalJSONField[int]      `json:"oneTimeTermCount"`
+	OneTimeTermUnit  optionalJSONField[string]   `json:"oneTimeTermUnit"`
+	Category         optionalJSONField[string]   `json:"category"`
+	Status           optionalJSONField[string]   `json:"status"`
+	PaymentMethod    optionalJSONField[string]   `json:"paymentMethod"`
+	StartDate        optionalJSONField[string]   `json:"startDate"`
+	NextBillingDate  optionalJSONField[string]   `json:"nextBillingDate"`
+	AutoRenew        optionalJSONField[bool]     `json:"autoRenew"`
+	Notes            optionalJSONField[string]   `json:"notes"`
+	Tags             optionalJSONField[[]string] `json:"tags"`
+}
+
+func (r hermesSubscriptionWriteRequest) hasChanges() bool {
+	return r.Name.Set || r.Price.Set || r.Currency.Set || r.BillingCycle.Set || r.CustomDays.Set ||
+		r.CustomCycleUnit.Set || r.OneTimeTermCount.Set || r.OneTimeTermUnit.Set || r.Category.Set ||
+		r.Status.Set || r.PaymentMethod.Set || r.StartDate.Set || r.NextBillingDate.Set || r.AutoRenew.Set ||
+		r.Notes.Set || r.Tags.Set
+}
+
+func (r hermesSubscriptionWriteRequest) storageBody(create bool) subscriptionWriteRequest {
+	body := subscriptionWriteRequest{
+		Name: r.Name, Price: r.Price, Currency: r.Currency, BillingCycle: r.BillingCycle,
+		CustomDays: r.CustomDays, CustomCycleUnit: r.CustomCycleUnit,
+		OneTimeTermCount: r.OneTimeTermCount, OneTimeTermUnit: r.OneTimeTermUnit,
+		Category: r.Category, Status: r.Status, PaymentMethod: r.PaymentMethod,
+		StartDate: r.StartDate, NextBillingDate: r.NextBillingDate, AutoRenew: r.AutoRenew,
+		Notes: r.Notes, Tags: r.Tags,
+	}
+	if !create {
+		return body
+	}
+	body.Pinned = optionalJSONField[bool]{Set: true, Value: false}
+	body.PublicHidden = optionalJSONField[bool]{Set: true, Value: false}
+	body.AutoCalculateNextBillingDate = optionalJSONField[bool]{Set: true, Value: false}
+	body.ReminderDays = optionalJSONField[int]{Set: true, Value: -1}
+	body.RepeatReminderEnabled = optionalJSONField[bool]{Set: true, Value: false}
+	body.RepeatReminderInterval = optionalJSONField[string]{Set: true, Value: "1h"}
+	body.RepeatReminderWindow = optionalJSONField[string]{Set: true, Value: "72h"}
+	body.CostSharing = optionalJSONField[map[string]interface{}]{Set: true, Null: true}
+	body.Extra = optionalJSONField[map[string]interface{}]{Set: true, Value: map[string]interface{}{}}
+	if !body.Status.Set {
+		body.Status = optionalJSONField[string]{Set: true, Value: "active"}
+	}
+	if !body.AutoRenew.Set {
+		body.AutoRenew = optionalJSONField[bool]{Set: true, Value: false}
+	}
+	if !body.Tags.Set {
+		body.Tags = optionalJSONField[[]string]{Set: true, Value: []string{}}
+	}
+	return body
 }
 
 func apiTokenHasScope(scopes []string, required string) bool {
@@ -94,7 +156,7 @@ func hermesAuthError(e *core.RequestEvent, err error) error {
 }
 
 func handleHermesSubscriptionOptions(app core.App, e *core.RequestEvent) error {
-	userID, err := authenticateHermesRequest(app, e, hermesTransactionsReadScope)
+	userID, err := authenticateHermesRequest(app, e, hermesSubscriptionsReadScope)
 	if err != nil {
 		return hermesAuthError(e, err)
 	}
@@ -134,6 +196,57 @@ func handleHermesSubscriptionOptions(app core.App, e *core.RequestEvent) error {
 	}
 	setPublicAPIHeaders(e.Response.Header())
 	return apiSuccessJSON(e, http.StatusOK, hermesSubscriptionOptionsResponse{Subscriptions: items})
+}
+
+func handleHermesSubscriptionCreate(app core.App, e *core.RequestEvent) error {
+	userID, err := authenticateHermesRequest(app, e, hermesSubscriptionsWriteScope)
+	if err != nil {
+		return hermesAuthError(e, err)
+	}
+	input, err := decodeStrictJSON[hermesSubscriptionWriteRequest](e.Request, requestLocale(e.Request))
+	if err != nil {
+		return e.BadRequestError("INVALID_SUBSCRIPTION", err)
+	}
+	record, err := createSubscriptionForUser(app, userID, input.storageBody(true))
+	if err != nil {
+		return e.BadRequestError("SUBSCRIPTION_CREATE_FAILED", err)
+	}
+	setPublicAPIHeaders(e.Response.Header())
+	return apiSuccessJSON(e, http.StatusCreated, subscriptionResponse{Subscription: subscriptionAPIFromRecord(record)})
+}
+
+func handleHermesSubscriptionUpdate(app core.App, e *core.RequestEvent) error {
+	userID, err := authenticateHermesRequest(app, e, hermesSubscriptionsWriteScope)
+	if err != nil {
+		return hermesAuthError(e, err)
+	}
+	input, err := decodeStrictJSON[hermesSubscriptionWriteRequest](e.Request, requestLocale(e.Request))
+	if err != nil || !input.hasChanges() {
+		return e.BadRequestError("INVALID_SUBSCRIPTION", err)
+	}
+	record, err := app.FindFirstRecordByFilter("subscriptions", "id = {:id} && user = {:user}", dbx.Params{
+		"id": strings.TrimSpace(e.Request.PathValue("id")), "user": userID,
+	})
+	if err != nil {
+		return e.NotFoundError("SUBSCRIPTION_NOT_FOUND", err)
+	}
+	if err := updateSubscriptionForUser(app, userID, record, input.storageBody(false)); err != nil {
+		return e.BadRequestError("SUBSCRIPTION_UPDATE_FAILED", err)
+	}
+	setPublicAPIHeaders(e.Response.Header())
+	return apiSuccessJSON(e, http.StatusOK, subscriptionResponse{Subscription: subscriptionAPIFromRecord(record)})
+}
+
+func handleHermesSubscriptionDelete(app core.App, e *core.RequestEvent) error {
+	userID, err := authenticateHermesRequest(app, e, hermesSubscriptionsWriteScope)
+	if err != nil {
+		return hermesAuthError(e, err)
+	}
+	if err := deleteSubscriptionForUser(app, userID, e.Request.PathValue("id")); err != nil {
+		return e.NotFoundError("SUBSCRIPTION_NOT_FOUND", err)
+	}
+	setPublicAPIHeaders(e.Response.Header())
+	return apiEmptySuccessJSON(e, http.StatusOK)
 }
 
 func handleHermesTransactionsList(app core.App, e *core.RequestEvent) error {

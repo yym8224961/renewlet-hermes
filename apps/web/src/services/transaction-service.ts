@@ -12,12 +12,29 @@ export type TransactionListFilters = Pick<TransactionsListQuery, "type" | "categ
 
 export const transactionService = {
   async list(filters: TransactionListFilters = {}): Promise<{ transactions: ApiTransaction[]; total: number }> {
-    const params = new URLSearchParams({ limit: "100" });
+    const baseParams = new URLSearchParams({ limit: "100" });
     for (const [key, value] of Object.entries(filters)) {
-      if (value) params.set(key, value);
+      if (value) baseParams.set(key, value);
     }
-    const data = await apiFetch(`/api/app/transactions?${params.toString()}`, transactionsListResponseSchema);
-    return { transactions: data.transactions, total: data.total };
+    const transactions: ApiTransaction[] = [];
+    const seenCursors = new Set<string>();
+    let cursor: string | null = null;
+    let total = 0;
+
+    do {
+      const params = new URLSearchParams(baseParams);
+      if (cursor) params.set("cursor", cursor);
+      const data = await apiFetch(`/api/app/transactions?${params.toString()}`, transactionsListResponseSchema);
+      transactions.push(...data.transactions);
+      total = data.total;
+      if (data.nextCursor && seenCursors.has(data.nextCursor)) {
+        throw new Error("Transaction pagination returned a repeated cursor");
+      }
+      cursor = data.nextCursor;
+      if (cursor) seenCursors.add(cursor);
+    } while (cursor);
+
+    return { transactions, total };
   },
 
   async create(body: TransactionCreateBody): Promise<ApiTransaction> {
