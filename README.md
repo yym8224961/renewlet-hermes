@@ -15,25 +15,38 @@
   <img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ed?style=flat-square">
   <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare%20Workers-ready-f38020?style=flat-square">
   <img alt="Mobile web" src="https://img.shields.io/badge/mobile%20web-ready-2563eb?style=flat-square">
-  <img alt="Memory 20-30MiB" src="https://img.shields.io/badge/memory-20--30MiB-10b981?style=flat-square">
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-111827?style=flat-square">
 </p>
 
-Renewlet is a self-hosted subscription ledger for tracking recurring charges and sending renewal reminders.
+Renewlet is a self-hosted subscription ledger. It tracks recurring commitments, sends renewal reminders, and keeps actual transactions in the same account for comparison.
 
-It records renewal dates, prices, currencies, categories, payment methods, logos, budgets, notes, and notification settings. It can run as a single Docker container, or on Cloudflare Workers with D1, R2, and Cron Triggers.
+This repository also carries the Hermes ledger integration. Hermes can read and write actual transactions through a dedicated, scoped credential. A subscription becoming due does not create a transaction by itself.
+
+## Choose a deployment
+
+| Path | Use it when | Data plane | Guide |
+| --- | --- | --- | --- |
+| Docker release image | You want the official stable release with the fewest moving parts. | PocketBase + SQLite in `/pb_data` | [Docker deployment](docs/docker-deploy.md) |
+| Docker from source | You need the Hermes changes in this repository, a fork, or a custom build. | PocketBase + SQLite in a Docker volume | [Docker deployment](docs/docker-deploy.md#build-this-repository) |
+| Cloudflare Workers | You want managed edge hosting with D1, R2, Cron, and Queues. | D1 + R2 + Workers | [Cloudflare deployment](docs/cloudflare-workers-deploy.md) |
+
+The official release workflow publishes `zhiyingzzhou/renewlet` and `ghcr.io/zhiyingzzhou/renewlet` only from the upstream repository. A fork does not receive those images from this workflow. Build this repository from source or configure your own release workflow when you need fork-specific code such as Hermes.
 
 ## Demo
 
-Try the live demo: <https://demo.renewlet.cc/>
+Try the live demo at <https://demo.renewlet.cc/>.
 
-Sign in with `demo@renewlet.local` / `renewlet-demo`. The demo resets regularly, so please do not put real personal data or credentials there.
+```text
+demo@renewlet.local / renewlet-demo
+```
+
+The demo resets on a schedule. Keep real personal data and credentials out of it.
 
 <p align="center">
   <img src="./docs/screenshots/renewlet-dashboard-en.png" alt="Renewlet dashboard showing monthly spend, upcoming renewals, and spending distribution" width="100%">
 </p>
 
-## Features
+## What Renewlet tracks
 
 - Subscription records with billing cycles, statuses, tags, websites, notes, logos, categories, and payment methods.
 - Reminder jobs based on each user's IANA time zone, local notification time, reminder days, repeat reminders, delivery history, and failed-send retries.
@@ -51,175 +64,100 @@ Sign in with `demo@renewlet.local` / `renewlet-demo`. The demo resets regularly,
 - Cloudflare Workers deployment with React static assets, Worker API, D1, R2, and Cron Triggers.
 - Mobile web views for subscriptions, filters, statistics, calendar, and settings.
 
-## Docker Quick Start
+## Hermes ledger
 
-Requirements: Docker and Docker Compose v2.
+The [Hermes integration](docs/hermes-integration.md) provides a narrow transaction API:
 
-```bash
-mkdir -p renewlet && cd renewlet
-curl -fsSL https://raw.githubusercontent.com/zhiyingzzhou/renewlet/main/deploy/docker-deploy.sh | bash
-docker compose up -d
-```
+- credentials start with `rlh_` and carry the fixed `transactions:read` and `transactions:write` scopes; each route enforces the scope it needs;
+- every Hermes-created transaction includes an idempotency key and has `source=hermes` on the server;
+- Hermes can query a minimal subscription candidate list to link a charge, but it cannot change subscriptions;
+- renewal dates and projected costs remain separate from money that has actually moved.
 
-Open:
+Create the credential in **Settings → Hermes integration** after the deployment is running. Keep `RENEWLET_HERMES_TOKEN` in the local Hermes environment; do not paste it into chat or a gateway message.
 
-```text
-http://localhost:3000/setup
-```
+The application Export v1 does not include Hermes actual transactions or credentials; see the [deployment data-portability note](docs/deployment.md#data-portability) before moving an instance.
 
-The deploy script creates `docker-compose.yml`, `.env`, and `data/`, then writes `PB_ENCRYPTION_KEY` and `CRON_SECRET`.
+## Development
 
-For production, pin a stable image tag:
+The repository expects Node.js `>=24.19.0`, pnpm `11.20.0`, and Go `1.26.5` for the Docker server tests.
 
 ```bash
-sed -i.bak 's#RENEWLET_IMAGE=.*#RENEWLET_IMAGE="zhiyingzzhou/renewlet:0.2.96"#' .env
-docker compose pull
-docker compose up -d
+git clone https://github.com/yym8224961/renewlet-hermes.git
+cd renewlet-hermes
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-If Docker Hub is unavailable, use GHCR:
+`pnpm dev` starts the Vite client. Start the Docker/PocketBase backend separately (or run the Docker server from `apps/docker-server`) before using API-backed screens.
 
-```env
-RENEWLET_IMAGE="ghcr.io/zhiyingzzhou/renewlet:0.2.96"
-```
-
-## Cloudflare Workers
-
-<a href="https://deploy.workers.cloudflare.com/?url=https://github.com/zhiyingzzhou/renewlet"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a>
-
-Use the deploy button for a Cloudflare-managed repository, or follow [Cloudflare Workers deploy](docs/cloudflare-workers-deploy.md) to manage D1, R2, GitHub Actions, and secrets yourself.
-
-Do not click the deploy button again to upgrade. One-click deploy users run `Sync Renewlet Upstream` in the generated repository connected by Cloudflare Builds; manual deploy users update their fork to the latest Renewlet version, then run `Cloudflare Worker`.
-
-## Upgrade
-
-Back up data and config before upgrading:
+Open the Vite client at the URL printed by the dev server. Useful checks:
 
 ```bash
-tar -czf renewlet-backup-$(date +%F).tgz .env docker-compose.yml data
+pnpm check:file-lines
+pnpm check:deploy
+pnpm typecheck
+pnpm --filter @renewlet/client test:run
+pnpm --dir apps/docker-server test
 ```
 
-Upgrade with Docker Compose:
+Build the source Docker image and run it locally:
 
 ```bash
-sed -i.bak 's#RENEWLET_IMAGE=.*#RENEWLET_IMAGE="zhiyingzzhou/renewlet:0.2.96"#' .env
-docker compose pull
-docker compose up -d
-docker compose logs -f
+cp .env.example .env
+docker compose up -d --build
 ```
 
-Docker release images with the current binary layout can also update from the version badge at the top of Renewlet. Older images must run `docker compose pull && docker compose up -d` once before in-app updates become available.
-
-## Common Commands
+The Cloudflare local path uses D1 migrations and Wrangler:
 
 ```bash
-docker compose ps
-docker compose logs -f
-docker compose down
+pnpm dev:cloudflare
 ```
 
-Common `.env` values:
+## Deployment configuration
 
-| Variable | Purpose |
+Start with [the deployment index](docs/deployment.md), then use the runtime-specific guide. The complete Docker template lives in [.env.example](.env.example); the release-image template lives in [deploy/env.example](deploy/env.example).
+
+### Docker variables
+
+These values belong to the Docker/PocketBase runtime:
+
+| Variable | Use |
 | --- | --- |
-| `PORT` | Public port, `3000` by default. |
-| `RENEWLET_IMAGE` | Docker image, `zhiyingzzhou/renewlet:latest` by default. |
-| `TZ` | Container time zone for logs. Reminder times use each user's time zone. |
-| `PB_ENCRYPTION_KEY` | Encryption key for sensitive PocketBase settings. Do not rotate it casually after deployment. |
-| `CRON_SECRET` | Bearer secret for external Cron calls to `/api/cron/notifications`. |
-| `RENEWLET_DEMO_MODE` | Docker Demo Mode switch, `false` by default. |
-| `RENEWLET_CUSTOM_HEAD_SCRIPT` | Optional deployer-provided external `<script>` injection. Empty by default; only use trusted self-hosted HTTPS scripts because they run inside the Renewlet page. |
-| `NOTIFICATION_SCHEDULER_ENABLED` | Built-in notification scheduler switch, `true` by default. |
-| `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | Optional Docker/Go upstream HTTP proxy; lowercase variable names are also supported. |
+| `APP_URL` | Public HTTPS URL used in password-reset and notification links. |
+| `PB_ENCRYPTION_KEY` | Exactly 32 ASCII characters. Keep the original value when data already exists. |
+| `CRON_SECRET` | Bearer secret for an external call to `/api/cron/notifications`. |
+| `RENEWLET_IMAGE` | Release image selected by the release Docker Compose file. It does not affect the source-build compose file. |
+| `RENEWLET_CUSTOM_HEAD_SCRIPT` | Optional trusted external script tag injected into the SPA head. |
+| `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` | Optional Docker/Go upstream proxy settings. Lowercase `http_proxy`, `https_proxy`, and `no_proxy` also work. |
 
-The full Docker environment template is in `.env.example`.
+`RENEWLET_CUSTOM_HEAD_SCRIPT` runs in the Renewlet page and can send same-origin credentialed requests. Use a script you control, or leave the variable empty. In a Cloudflare build it is a build-time Vite value, not a Worker runtime variable; see the [Cloudflare guide](docs/cloudflare-workers-deploy.md#configuration-and-safety).
 
-### Docker Upstream Proxy
+### Cloudflare variables
 
-If your deployment needs a proxy for Telegram, AI providers, GitHub Release checks, built-in icon indexes, WebDAV, or S3-compatible storage, set the standard proxy variables in `.env`:
+Self-managed GitHub Actions deployments use the five repository secrets documented in the [Cloudflare guide](docs/cloudflare-workers-deploy.md#3-add-github-actions-secrets): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `WORKER_NAME`, `D1_DATABASE_ID`, and `R2_BUCKET_NAME`. Deploy Button uses the wizard-generated config and Wrangler uses local shell values. Cloudflare does not use the Docker-only `PB_ENCRYPTION_KEY`, `CRON_SECRET`, or `/api/cron/notifications`; its notification scheduler is a one-minute Worker Cron Trigger.
 
-```env
-HTTP_PROXY="http://host.docker.internal:7890"
-HTTPS_PROXY="http://host.docker.internal:7890"
-NO_PROXY="localhost,127.0.0.1,.local"
-```
+## Documentation
 
-These variables affect Docker/Go server-side HTTP(S) upstream requests only. They do not affect SMTP, browser-loaded images, or Cloudflare Worker deployments. Inside the container, `127.0.0.1` / `localhost` points to the container itself; if the proxy runs on the host, use an address reachable from the container and recreate the container after changing `.env`:
-
-```bash
-docker compose up -d --force-recreate
-```
-
-Go also supports the lowercase variable names `http_proxy`, `https_proxy`, and `no_proxy`.
-
-### Custom Head Script
-
-Renewlet does not inject external scripts by default. When `RENEWLET_CUSTOM_HEAD_SCRIPT` is set, Renewlet injects exactly one deployer-provided external `<script>` tag into the SPA `<head>`:
-
-```env
-RENEWLET_CUSTOM_HEAD_SCRIPT='<script defer src="https://cdn.example.com/widget.js" data-host-url="https://api.example.com/widget"></script>'
-```
-
-Renewlet accepts only a single external script tag with `src` and no inline content. The script origin is automatically added to `script-src` and `connect-src`; when `data-host-url` is present, its origin is also added to `connect-src`.
-
-Treat this as a high-trust deployment boundary. The injected script runs in the same browser page as Renewlet. It cannot read the HttpOnly session cookie, but same-origin script can still read the CSRF cookie and send credentialed requests as the current browser session. Prefer a self-hosted HTTPS script that you fully control, and leave `RENEWLET_CUSTOM_HEAD_SCRIPT` empty if you do not need it.
-
-Docker/Go deployments inject this at runtime, so changing the environment variable only requires restarting Renewlet. Cloudflare Static Assets reads the variable at build time, so changes require rebuilding and redeploying.
-
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%">
-      <strong>AI recognition</strong><br>
-      <img src="./docs/screenshots/renewlet-ai-recognition-en.png" alt="Renewlet AI recognition dialog showing the input state before turning text content into editable subscription drafts">
-    </td>
-    <td width="50%">
-      <strong>Public subscription status page</strong><br>
-      <img src="./docs/screenshots/renewlet-public-status-en.png" alt="Renewlet public subscription status page showing public subscription totals, prices, and subscription cards">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <strong>Subscriptions</strong><br>
-      <img src="./docs/screenshots/renewlet-subscriptions-en.png" alt="Renewlet subscriptions view with filters, tags, statuses, and service logos">
-    </td>
-    <td width="50%">
-      <strong>Statistics</strong><br>
-      <img src="./docs/screenshots/renewlet-statistics-en.png" alt="Renewlet statistics view with budget usage, category spending, and payment method charts">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <strong>Renewal calendar</strong><br>
-      <img src="./docs/screenshots/renewlet-calendar-en.png" alt="Renewlet renewal calendar showing monthly renewal events and estimated spend">
-    </td>
-    <td width="50%">
-      <strong>Notifications</strong><br>
-      <img src="./docs/screenshots/renewlet-notifications-en.png" alt="Renewlet notification settings showing channels and email configuration">
-    </td>
-  </tr>
-</table>
-
-### Mobile
-
-<table>
-  <tr>
-    <td width="50%">
-      <strong>Mobile subscriptions</strong><br>
-      <img src="./docs/screenshots/renewlet-subscriptions-h5-en.png" alt="Renewlet mobile subscriptions view with filters, subscription cards, logos, prices, and tags">
-    </td>
-    <td width="50%">
-      <strong>Mobile notification methods</strong><br>
-      <img src="./docs/screenshots/renewlet-notifications-h5-en.png" alt="Renewlet mobile notification methods view showing the email channel and SMTP email configuration">
-    </td>
-  </tr>
-</table>
+- [Deployment index](docs/deployment.md)
+- [Docker deployment](docs/docker-deploy.md)
+- [Cloudflare Workers deployment](docs/cloudflare-workers-deploy.md)
+- [Hermes integration](docs/hermes-integration.md)
+- [Contributing guide](CONTRIBUTING.md)
 
 ## Contributing
 
-Issues, documentation fixes, tests, and pull requests are welcome. For larger changes, open an issue first with the goal, use case, and rough approach.
+Open an issue before a large change. Include the user problem, the affected runtime, and the checks you ran. Documentation fixes and focused pull requests are welcome.
 
 ## License
 
-Renewlet is open-sourced under the [MIT License](LICENSE).
+Renewlet is released under the [MIT License](LICENSE).
+
+## Release image examples
+
+Choose exactly one of the following lines in your `.env`; Docker Hub and GHCR are alternatives, not two settings. Both examples remain here because the release workflow updates each registry reference when it prepares a stable release. The current repository version is `0.2.96`:
+
+```env
+RENEWLET_IMAGE="zhiyingzzhou/renewlet:0.2.96"
+RENEWLET_IMAGE="ghcr.io/zhiyingzzhou/renewlet:0.2.96"
+```
