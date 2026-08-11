@@ -10,8 +10,11 @@ import { useCreateTransaction, useDeleteTransaction, useTransactions } from "@/h
 import { useSubscriptions } from "@/hooks/use-subscriptions";
 import { useSettings } from "@/hooks/use-settings";
 import { useReportExchangeRates } from "@/hooks/use-report-exchange-rates";
+import { useCustomConfig } from "@/contexts/CustomConfigContext";
+import { TransactionCategoryChart } from "@/components/transaction-category-chart";
 import { buildMonthlyLedgerModel, instantLocalDate } from "@/modules/ledger/domain/monthly-ledger-model";
 import type { TransactionCreateBody } from "@renewlet/shared/schemas/transactions";
+import { useI18n } from "@/i18n/I18nProvider";
 
 const categories = ["餐饮", "交通", "购物", "居住", "娱乐", "工资", "退款", "其他"];
 
@@ -51,7 +54,9 @@ export default function TransactionsPage() {
   const remove = useDeleteTransaction();
   const subscriptionsQuery = useSubscriptions();
   const settingsQuery = useSettings();
+  const { config } = useCustomConfig();
   const settings = settingsQuery.data;
+  const { label } = useI18n();
   const timeZone = settings?.timezone ?? "UTC";
   const defaultCurrency = settings?.defaultCurrency ?? "CNY";
   const { convert } = useReportExchangeRates(settings?.exchangeRateProvider);
@@ -63,7 +68,9 @@ export default function TransactionsPage() {
   const [category, setCategory] = useState("餐饮");
   const [merchant, setMerchant] = useState("");
   const [subscriptionId, setSubscriptionId] = useState<string | null>(null);
-  const subscriptions = subscriptionsQuery.data ?? [];
+  const subscriptions = useMemo(() => subscriptionsQuery.data ?? [], [subscriptionsQuery.data]);
+  const categoryByValue = useMemo(() => new Map(config.categories.map((category) => [category.value, category])), [config.categories]);
+  const moneyFormatter = useMemo(() => new Intl.NumberFormat("zh-CN", { style: "currency", currency: defaultCurrency }), [defaultCurrency]);
   const selectedSubscription = subscriptions.find((item) => item.id === subscriptionId);
   const subscriptionNames = useMemo(() => new Map(subscriptions.map((item) => [item.id, item.name])), [subscriptions]);
   const categoryOptions = categories.includes(category) ? categories : [category, ...categories];
@@ -120,6 +127,54 @@ export default function TransactionsPage() {
           <LedgerAmountCard label="实际收入" value={ledger.income} currency={defaultCurrency} tone="income" />
           <LedgerAmountCard label="实际退款" value={ledger.refund} currency={defaultCurrency} tone="refund" />
           <LedgerAmountCard label="净现金流（收入 + 退款 − 支出）" value={ledger.netCashflow} currency={defaultCurrency} tone={ledger.netCashflow >= 0 ? "income" : "expense"} />
+        </div>
+
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <Card data-testid="monthly-transaction-category-card">
+            <CardHeader>
+              <CardTitle className="text-lg">本月支出分类</CardTitle>
+              <CardDescription>只统计实际支出；收入和退款在右侧细则中单独列出，不混入开销占比。</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <TransactionCategoryChart summaries={ledger.categorySummaries} categories={config.categories} defaultCurrency={defaultCurrency} />
+            </CardContent>
+          </Card>
+
+          <Card data-testid="monthly-transaction-category-details">
+            <CardHeader>
+              <CardTitle className="text-lg">流水分类细则</CardTitle>
+              <CardDescription>按分类汇总该月实际流水；净额 = 收入 + 退款 − 支出。</CardDescription>
+            </CardHeader>
+            <CardContent className="overflow-x-auto p-0">
+              <table className="w-full min-w-[620px] text-sm">
+                <thead className="border-b bg-muted/30 text-left text-xs text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">分类</th>
+                    <th className="px-4 py-3 text-right font-medium">笔数</th>
+                    <th className="px-4 py-3 text-right font-medium">支出</th>
+                    <th className="px-4 py-3 text-right font-medium">收入</th>
+                    <th className="px-4 py-3 text-right font-medium">退款</th>
+                    <th className="px-4 py-3 text-right font-medium">净额</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ledger.categorySummaries.map((item) => (
+                    <tr key={item.category} className="border-b last:border-0">
+                      <td className="px-4 py-3 font-medium">{categoryByValue.get(item.category) ? label(categoryByValue.get(item.category)!.labels) : item.category}</td>
+                      <td className="px-4 py-3 text-right text-muted-foreground">{item.transactionCount}</td>
+                      <td className="px-4 py-3 text-right text-rose-500">{moneyFormatter.format(item.expense)}</td>
+                      <td className="px-4 py-3 text-right text-emerald-500">{moneyFormatter.format(item.income)}</td>
+                      <td className="px-4 py-3 text-right text-amber-500">{moneyFormatter.format(item.refund)}</td>
+                      <td className={`px-4 py-3 text-right font-semibold ${item.netCashflow >= 0 ? "text-emerald-500" : "text-rose-500"}`}>{moneyFormatter.format(item.netCashflow)}</td>
+                    </tr>
+                  ))}
+                  {ledger.categorySummaries.length === 0 ? (
+                    <tr><td className="px-4 py-8 text-center text-muted-foreground" colSpan={6}>这个月还没有分类流水。</td></tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">

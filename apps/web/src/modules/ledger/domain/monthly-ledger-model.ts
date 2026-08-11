@@ -9,6 +9,16 @@ export interface MonthlyLedgerTransaction extends ApiTransaction {
   amountInDefaultCurrency: number;
 }
 
+/** 月度实际流水的分类细则；各类型分开保留，避免把收入/退款伪装成支出。 */
+export interface MonthlyLedgerCategorySummary {
+  category: string;
+  transactionCount: number;
+  expense: number;
+  income: number;
+  refund: number;
+  netCashflow: number;
+}
+
 export interface MonthlySubscriptionCommitment {
   subscription: Subscription;
   monthlyAmount: number;
@@ -26,6 +36,7 @@ export interface MonthlyLedgerModel {
   subscriptions: MonthlySubscriptionCommitment[];
   transactions: MonthlyLedgerTransaction[];
   transactionsByDate: ReadonlyMap<string, MonthlyLedgerTransaction[]>;
+  categorySummaries: MonthlyLedgerCategorySummary[];
 }
 
 export interface MonthlyCashflowDatum {
@@ -85,6 +96,13 @@ export function buildMonthlyLedgerModel(input: {
     .sort((left, right) => right.occurredAt.localeCompare(left.occurredAt) || right.id.localeCompare(left.id));
 
   const transactionsByDate = new Map<string, MonthlyLedgerTransaction[]>();
+  const categoryBuckets = new Map<string, {
+    category: string;
+    transactionCount: number;
+    expense: number;
+    income: number;
+    refund: number;
+  }>();
   let expense = 0;
   let income = 0;
   let refund = 0;
@@ -92,6 +110,18 @@ export function buildMonthlyLedgerModel(input: {
     const day = transactionsByDate.get(transaction.localDate) ?? [];
     day.push(transaction);
     transactionsByDate.set(transaction.localDate, day);
+    const category = categoryBuckets.get(transaction.category) ?? {
+      category: transaction.category,
+      transactionCount: 0,
+      expense: 0,
+      income: 0,
+      refund: 0,
+    };
+    category.transactionCount += 1;
+    if (transaction.type === "expense") category.expense += transaction.amountInDefaultCurrency;
+    else if (transaction.type === "income") category.income += transaction.amountInDefaultCurrency;
+    else category.refund += transaction.amountInDefaultCurrency;
+    categoryBuckets.set(transaction.category, category);
     if (transaction.type === "expense") expense += transaction.amountInDefaultCurrency;
     else if (transaction.type === "income") income += transaction.amountInDefaultCurrency;
     else refund += transaction.amountInDefaultCurrency;
@@ -100,6 +130,18 @@ export function buildMonthlyLedgerModel(input: {
   expense = roundMoney(expense);
   income = roundMoney(income);
   refund = roundMoney(refund);
+  const categorySummaries = Array.from(categoryBuckets.values())
+    .map((category) => ({
+      ...category,
+      expense: roundMoney(category.expense),
+      income: roundMoney(category.income),
+      refund: roundMoney(category.refund),
+      netCashflow: roundMoney(category.income + category.refund - category.expense),
+    }))
+    .sort((left, right) =>
+      right.expense - left.expense
+      || (right.income + right.refund) - (left.income + left.refund)
+      || left.category.localeCompare(right.category, "zh-CN"));
   return {
     month: input.month,
     defaultCurrency: input.defaultCurrency,
@@ -111,6 +153,7 @@ export function buildMonthlyLedgerModel(input: {
     subscriptions,
     transactions,
     transactionsByDate,
+    categorySummaries,
   };
 }
 

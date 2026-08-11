@@ -19,7 +19,7 @@ export const transactionService = {
     const transactions: ApiTransaction[] = [];
     const seenCursors = new Set<string>();
     let cursor: string | null = null;
-    let total = 0;
+    let total: number;
 
     do {
       const params = new URLSearchParams(baseParams);
