@@ -5,6 +5,7 @@ import Calendar from "./calendar";
 
 const mocks = vi.hoisted(() => ({
   useSubscriptions: vi.fn(),
+  useTransactions: vi.fn(),
   createMutation: { mutate: vi.fn() },
   updateMutation: { mutate: vi.fn() },
 }));
@@ -13,6 +14,10 @@ vi.mock("@/hooks/use-subscriptions", () => ({
   useSubscriptions: mocks.useSubscriptions,
   useCreateSubscription: () => mocks.createMutation,
   useUpdateSubscription: () => mocks.updateMutation,
+}));
+
+vi.mock("@/hooks/use-transactions", () => ({
+  useTransactions: mocks.useTransactions,
 }));
 
 vi.mock("@/components/header", () => ({
@@ -75,6 +80,10 @@ describe("Calendar page back-to-top float button", () => {
   beforeEach(() => {
     mocks.useSubscriptions.mockReturnValue({
       data: [],
+      isPending: false,
+    });
+    mocks.useTransactions.mockReturnValue({
+      data: { transactions: [], total: 0 },
       isPending: false,
     });
   });

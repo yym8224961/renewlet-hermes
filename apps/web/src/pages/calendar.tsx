@@ -17,12 +17,14 @@ import { useCreateSubscription, useSubscriptions, useUpdateSubscription } from '
 import { collectSubscriptionTags } from '@/modules/subscriptions/domain/subscription-filters';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { useTransactions } from '@/hooks/use-transactions';
 
 const EMPTY_SUBSCRIPTIONS: Subscription[] = [];
 
 /** 日历页组件。 */
 const Calendar = () => {
   const subscriptionsQuery = useSubscriptions();
+  const transactionsQuery = useTransactions();
   const subscriptions = subscriptionsQuery.data ?? EMPTY_SUBSCRIPTIONS;
   const createSubscription = useCreateSubscription();
   const updateSubscription = useUpdateSubscription();
@@ -74,6 +76,7 @@ const Calendar = () => {
 
         <SubscriptionCalendar 
           subscriptions={subscriptions} 
+          transactions={transactionsQuery.data?.transactions ?? []}
           onEditSubscription={handleEditSubscription}
         />
       </main>

@@ -1244,7 +1244,7 @@ msgstr "最近检查失败：{message}"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:409
 msgid "settings.publicApiCreateHelp"
-msgstr "凭据只允许读写流水，不会获得登录 session、账户设置或订阅修改权限。"
+msgstr "凭据允许读写流水并管理自己的订阅，不会获得登录 session、账户设置或其他用户数据权限。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:529
@@ -1269,7 +1269,7 @@ msgstr "切换 {source} 来源"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:398
 msgid "settings.publicApiHelp"
-msgstr "创建 Hermes 专用凭据，让赫妹安全地读取、记录和修正实际流水。"
+msgstr "创建 Hermes 专用凭据，让赫妹安全地记录实际流水并管理用户自己的订阅。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:639

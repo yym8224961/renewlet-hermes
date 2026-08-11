@@ -48,14 +48,21 @@ The demo resets on a schedule. Keep real personal data and credentials out of it
 
 ## What Renewlet tracks
 
-- Subscriptions with billing cycles, status, tags, websites, notes, logos, categories, and payment methods.
-- Reminders based on each user's IANA time zone, local notification time, lead days, repeat rules, delivery history, and retry state.
-- Notifications through Telegram, Notifyx, Webhook, WeCom Bot, DingTalk Bot, SMTP, Bark, ServerChan, Discord, and PushPlus.
-- Account security with authenticator codes, one-time recovery codes, and passkeys.
-- Monthly and yearly cost normalization, budgets, category and payment-method views, and inactive-subscription savings.
-- AI-assisted imports from screenshots, notes, CSV/TSV, and pasted tables. Imports remain drafts until you confirm them.
-- Private calendar feeds, public subscription status pages, data import/export, and Wallos imports.
-- Mobile web views for the main subscription, statistics, calendar, and settings screens.
+- Subscription records with billing cycles, statuses, tags, websites, notes, logos, categories, and payment methods.
+- Reminder jobs based on each user's IANA time zone, local notification time, reminder days, repeat reminders, delivery history, and failed-send retries.
+- Notifications through Telegram, Notifyx, Webhook, WeCom Bot, DingTalk Bot, SMTP email, Bark, ServerChan, Discord, and PushPlus.
+- Account security with authenticator codes, one-time recovery codes, and passkey sign-in.
+- Monthly ledger comparing subscription commitments with actual transactions, daily calendar spending, and 12-month income/expense/refund statistics.
+- Monthly and yearly cost normalization, budget usage, category charts, payment-method charts, and inactive-subscription savings.
+- AI recognition for bill screenshots, notes, CSV/TSV, and pasted table text; drafts are reviewed before import.
+- Global private ICS feed and per-subscription calendar feeds.
+- Public subscription status pages with per-subscription visibility and optional price display.
+- Dedicated [Hermes integration](docs/hermes-integration.md) for actual transactions plus owner-scoped subscription creation, updates, and confirmed deletion.
+- Import and export Renewlet data, plus Wallos file imports.
+- Uploaded logos, image URLs, built-in icon sources, and favicon fallback suggestions.
+- Docker deployment with React, Go/PocketBase, SQLite, and static assets in one container.
+- Cloudflare Workers deployment with React static assets, Worker API, D1, R2, and Cron Triggers.
+- Mobile web views for subscriptions, filters, statistics, calendar, and settings.
 
 ## Hermes ledger
 

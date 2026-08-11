@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { hermesSubscriptionOptionSchema, hermesTokenPlainSchema, hermesTransactionCreateBodySchema, hermesScopesSchema } from "./hermes";
+import {
+  hermesScopesSchema,
+  hermesSubscriptionCreateBodySchema,
+  hermesSubscriptionDeleteResponseSchema,
+  hermesSubscriptionOptionSchema,
+  hermesSubscriptionUpdateBodySchema,
+  hermesTokenPlainSchema,
+  hermesTransactionCreateBodySchema,
+} from "./hermes";
 
 describe("Hermes integration contract", () => {
   it("uses a dedicated token namespace", () => {
@@ -7,8 +15,10 @@ describe("Hermes integration contract", () => {
     expect(hermesTokenPlainSchema.safeParse(`rlt_${"a".repeat(43)}`).success).toBe(false);
   });
 
-  it("keeps transaction scopes explicit and unique", () => {
-    expect(hermesScopesSchema.parse(["transactions:read", "transactions:write"])).toHaveLength(2);
+  it("keeps transaction and subscription scopes explicit and unique", () => {
+    expect(hermesScopesSchema.parse([
+      "transactions:read", "transactions:write", "subscriptions:read", "subscriptions:write",
+    ])).toHaveLength(4);
     expect(hermesScopesSchema.safeParse(["transactions:read", "transactions:read"]).success).toBe(false);
     expect(hermesScopesSchema.safeParse(["read"]).success).toBe(false);
   });
@@ -30,5 +40,28 @@ describe("Hermes integration contract", () => {
     };
     expect(hermesSubscriptionOptionSchema.safeParse(option).success).toBe(true);
     expect(hermesSubscriptionOptionSchema.safeParse({ ...option, notes: "private" }).success).toBe(false);
+  });
+
+  it("keeps Hermes subscription writes smaller than the full web form", () => {
+    const body = {
+      name: "Fastmail",
+      price: "159",
+      currency: "USD",
+      billingCycle: "annual",
+      category: "developer-tools",
+      nextBillingDate: "2027-08-11",
+    };
+    const parsed = hermesSubscriptionCreateBodySchema.parse(body);
+    expect(parsed.status).toBe("active");
+    expect(parsed.autoRenew).toBe(false);
+    expect(parsed.tags).toEqual([]);
+    expect(hermesSubscriptionCreateBodySchema.safeParse({ ...body, pinned: true }).success).toBe(false);
+    expect(hermesSubscriptionUpdateBodySchema.safeParse({}).success).toBe(false);
+    expect(hermesSubscriptionUpdateBodySchema.safeParse({ price: "199" }).success).toBe(true);
+  });
+
+  it("uses the common empty success envelope for subscription deletion", () => {
+    expect(hermesSubscriptionDeleteResponseSchema.safeParse({ ok: true, data: {} }).success).toBe(true);
+    expect(hermesSubscriptionDeleteResponseSchema.safeParse({ ok: true }).success).toBe(false);
   });
 });

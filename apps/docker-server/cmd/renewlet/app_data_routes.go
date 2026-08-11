@@ -253,16 +253,8 @@ func handleSubscriptionCreate(app core.App, e *core.RequestEvent) error {
 	if err != nil {
 		return e.BadRequestError(validationErrorMessage(locale, "common.invalidRequestBody", err), err)
 	}
-	collection, err := app.FindCollectionByNameOrId("subscriptions")
+	record, err := createSubscriptionForUser(app, e.Auth.Id, body)
 	if err != nil {
-		return e.InternalServerError(serverText(locale, "common.internalError"), err)
-	}
-	record := core.NewRecord(collection)
-	record.Set("user", e.Auth.Id)
-	if err := applySubscriptionWriteRequest(record, body, true); err != nil {
-		return e.BadRequestError(validationErrorMessage(locale, "common.invalidRequestBody", err), err)
-	}
-	if err := app.Save(record); err != nil {
 		return e.BadRequestError(validationErrorMessage(locale, "common.invalidRequestBody", err), err)
 	}
 	return apiSuccessJSON(e, http.StatusCreated, subscriptionResponse{Subscription: subscriptionAPIFromRecord(record)})
@@ -281,22 +273,50 @@ func handleSubscriptionUpdate(app core.App, e *core.RequestEvent) error {
 	if err != nil {
 		return e.NotFoundError(serverText(locale, "subscription.notFound"), err)
 	}
-	if err := applySubscriptionWriteRequest(record, body, false); err != nil {
-		return e.BadRequestError(validationErrorMessage(locale, "common.invalidRequestBody", err), err)
-	}
-	if err := app.Save(record); err != nil {
+	if err := updateSubscriptionForUser(app, e.Auth.Id, record, body); err != nil {
 		return e.BadRequestError(validationErrorMessage(locale, "common.invalidRequestBody", err), err)
 	}
 	return apiSuccessJSON(e, http.StatusOK, subscriptionResponse{Subscription: subscriptionAPIFromRecord(record)})
 }
 
-func handleSubscriptionDelete(app core.App, e *core.RequestEvent) error {
-	record, err := findOwnedSubscription(app, e)
+// 认证 session 与 Hermes bearer 共用这些 owner-safe seam；调用方仍负责选择自己的错误 envelope。
+func createSubscriptionForUser(app core.App, userID string, body subscriptionWriteRequest) (*core.Record, error) {
+	collection, err := app.FindCollectionByNameOrId("subscriptions")
 	if err != nil {
-		return e.NotFoundError(serverText(requestLocale(e.Request), "subscription.notFound"), err)
+		return nil, err
 	}
-	if err := app.Delete(record); err != nil {
-		return e.BadRequestError(serverText(requestLocale(e.Request), "common.invalidRequestParameters"), err)
+	record := core.NewRecord(collection)
+	record.Set("user", userID)
+	if err := applySubscriptionWriteRequest(record, body, true); err != nil {
+		return nil, err
+	}
+	if err := app.Save(record); err != nil {
+		return nil, err
+	}
+	return record, nil
+}
+
+func updateSubscriptionForUser(app core.App, userID string, record *core.Record, body subscriptionWriteRequest) error {
+	if record.GetString("user") != userID {
+		return sql.ErrNoRows
+	}
+	if err := applySubscriptionWriteRequest(record, body, false); err != nil {
+		return err
+	}
+	return app.Save(record)
+}
+
+func deleteSubscriptionForUser(app core.App, userID string, id string) error {
+	record, err := app.FindFirstRecordByFilter("subscriptions", "id = {:id} && user = {:user}", dbx.Params{"id": strings.TrimSpace(id), "user": userID})
+	if err != nil {
+		return err
+	}
+	return app.Delete(record)
+}
+
+func handleSubscriptionDelete(app core.App, e *core.RequestEvent) error {
+	if err := deleteSubscriptionForUser(app, e.Auth.Id, e.Request.PathValue("id")); err != nil {
+		return e.NotFoundError(serverText(requestLocale(e.Request), "subscription.notFound"), err)
 	}
 	return apiEmptySuccessJSON(e, http.StatusOK)
 }

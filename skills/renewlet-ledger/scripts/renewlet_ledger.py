@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Small dependency-free client for Renewlet's Hermes-only transaction API."""
+"""Small dependency-free client for Renewlet's Hermes-only ledger API."""
 
 from __future__ import annotations
 
@@ -53,11 +53,32 @@ def add_command(subparsers: argparse._SubParsersAction) -> None:
     parser.add_argument("--idempotency-key", required=True)
 
 
+def subscription_add_command(subparsers: argparse._SubParsersAction) -> None:
+    parser = subparsers.add_parser("subscription-add", help="create a subscription commitment")
+    parser.add_argument("--name", required=True)
+    parser.add_argument("--price", required=True)
+    parser.add_argument("--currency", required=True)
+    parser.add_argument("--billing-cycle", choices=("weekly", "monthly", "quarterly", "semi-annual", "annual", "custom", "one-time"), required=True)
+    parser.add_argument("--custom-days", type=int)
+    parser.add_argument("--custom-cycle-unit", choices=("day", "week", "month", "year"))
+    parser.add_argument("--one-time-term-count", type=int)
+    parser.add_argument("--one-time-term-unit", choices=("day", "week", "month", "year"))
+    parser.add_argument("--category", required=True)
+    parser.add_argument("--status", choices=("trial", "active", "expired", "paused", "cancelled"), default="active")
+    parser.add_argument("--payment-method")
+    parser.add_argument("--start-date")
+    parser.add_argument("--next-billing-date", required=True)
+    parser.add_argument("--auto-renew", action="store_true")
+    parser.add_argument("--notes")
+    parser.add_argument("--tag", action="append", default=[])
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", required=True)
     subparsers = parser.add_subparsers(dest="command", required=True)
     add_command(subparsers)
+    subscription_add_command(subparsers)
     listing = subparsers.add_parser("list", help="list recent transactions")
     listing.add_argument("--limit", type=int, default=20)
     listing.add_argument("--type", choices=("expense", "income", "refund"))
@@ -72,6 +93,12 @@ def build_parser() -> argparse.ArgumentParser:
     delete = subparsers.add_parser("delete", help="delete a transaction")
     delete.add_argument("transaction_id")
     delete.add_argument("--confirm", action="store_true")
+    subscription_update = subparsers.add_parser("subscription-update", help="update a subscription commitment")
+    subscription_update.add_argument("subscription_id")
+    subscription_update.add_argument("--data", required=True, help="strict JSON patch")
+    subscription_delete = subparsers.add_parser("subscription-delete", help="delete a subscription commitment")
+    subscription_delete.add_argument("subscription_id")
+    subscription_delete.add_argument("--confirm", action="store_true")
     return parser
 
 
@@ -93,6 +120,28 @@ def main() -> int:
             "idempotencyKey": args.idempotency_key,
         }
         result = request(args.base_url, "POST", "/api/hermes/v1/transactions", body)
+    elif args.command == "subscription-add":
+        body = {
+            key: value for key, value in {
+                "name": args.name,
+                "price": args.price,
+                "currency": args.currency.upper(),
+                "billingCycle": args.billing_cycle,
+                "customDays": args.custom_days,
+                "customCycleUnit": args.custom_cycle_unit,
+                "oneTimeTermCount": args.one_time_term_count,
+                "oneTimeTermUnit": args.one_time_term_unit,
+                "category": args.category,
+                "status": args.status,
+                "paymentMethod": args.payment_method,
+                "startDate": args.start_date,
+                "nextBillingDate": args.next_billing_date,
+                "autoRenew": args.auto_renew,
+                "notes": args.notes,
+                "tags": args.tag,
+            }.items() if value is not None
+        }
+        result = request(args.base_url, "POST", "/api/hermes/v1/subscriptions", body)
     elif args.command == "list":
         query = {key: value for key, value in {
             "limit": args.limit, "type": args.type, "category": args.category, "currency": args.currency,
@@ -103,17 +152,26 @@ def main() -> int:
             "query": args.query, "limit": args.limit,
         }.items() if value is not None}
         result = request(args.base_url, "GET", f"/api/hermes/v1/subscriptions?{urllib.parse.urlencode(query)}")
-    elif args.command == "update":
+    elif args.command in ("update", "subscription-update"):
         patch = json.loads(args.data)
         if not isinstance(patch, dict) or not patch:
             raise RuntimeError("--data must be a non-empty JSON object")
-        transaction_id = urllib.parse.quote(args.transaction_id, safe="")
-        result = request(args.base_url, "PATCH", f"/api/hermes/v1/transactions/{transaction_id}", patch)
-    else:
+        if args.command == "update":
+            record_id = urllib.parse.quote(args.transaction_id, safe="")
+            result = request(args.base_url, "PATCH", f"/api/hermes/v1/transactions/{record_id}", patch)
+        else:
+            record_id = urllib.parse.quote(args.subscription_id, safe="")
+            result = request(args.base_url, "PATCH", f"/api/hermes/v1/subscriptions/{record_id}", patch)
+    elif args.command == "delete":
         if not args.confirm:
             raise RuntimeError("deletion requires --confirm")
         transaction_id = urllib.parse.quote(args.transaction_id, safe="")
         result = request(args.base_url, "DELETE", f"/api/hermes/v1/transactions/{transaction_id}")
+    else:
+        if not args.confirm:
+            raise RuntimeError("subscription deletion requires --confirm")
+        subscription_id = urllib.parse.quote(args.subscription_id, safe="")
+        result = request(args.base_url, "DELETE", f"/api/hermes/v1/subscriptions/{subscription_id}")
     print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
     return 0
 

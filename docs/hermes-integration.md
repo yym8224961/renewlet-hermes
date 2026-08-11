@@ -1,6 +1,6 @@
 # Hermes integration
 
-Renewlet exposes a dedicated Hermes transaction boundary. The former generic, read-only Public API and its OpenAPI document have been removed.
+Renewlet exposes a dedicated Hermes ledger boundary for actual transactions and a deliberately small subscription write interface. The former generic Public API and its OpenAPI document have been removed.
 
 ## Install the skill
 
@@ -18,23 +18,46 @@ The skill asks for the non-secret Renewlet deployment URL and default currency t
 ## Security boundary
 
 - Hermes credentials start with `rlh_`; legacy `rlt_` Public API tokens cannot access these routes.
-- Scopes are fixed to `transactions:read` and `transactions:write`.
-- Hermes cannot access login sessions, settings, user management, or modify subscriptions.
-- Hermes may query a minimal, read-only list of subscription candidates solely to link a reported charge. The response excludes notes, tags, URLs, and other subscription details.
+- Scopes are fixed to `transactions:read`, `transactions:write`, `subscriptions:read`, and `subscriptions:write`.
+- Deploying this version upgrades existing `rlh_` credential records in place. Token hashes and the user's saved plaintext token remain valid; a new credential is not required.
+- Hermes cannot access login sessions, settings, user management, public-page options, subscription logos, reminders, cost sharing, or extension metadata.
+- Hermes may query a minimal list of subscription candidates. The response excludes notes, tags, URLs, and other private subscription details.
+- Subscription writes are always owner-scoped and expose only the name, price, currency, billing fields, category, status, payment method, dates, auto-renew choice, notes, and tags.
 - Every Hermes-created transaction requires an idempotency key.
 - The server fixes `source` to `hermes`; callers cannot impersonate bank/import sources.
-- Subscription renewal never creates a transaction.
+- Creating, updating, or renewing a subscription never creates an actual transaction.
+- The bundled skill must show a subscription target and wait for explicit confirmation before deletion.
 
 ## Routes used by the skill
 
 ```text
 GET    /api/hermes/v1/subscriptions?query={name}&limit={1..50}
+POST   /api/hermes/v1/subscriptions
+PATCH  /api/hermes/v1/subscriptions/{id}
+DELETE /api/hermes/v1/subscriptions/{id}
 GET    /api/hermes/v1/transactions
 POST   /api/hermes/v1/transactions
 PATCH  /api/hermes/v1/transactions/{id}
 DELETE /api/hermes/v1/transactions/{id}
 ```
 
-The subscription candidate route requires `transactions:read` and returns only `id`, `name`, `price`, `currency`, `paymentMethod`, `nextBillingDate`, and `status`. It cannot create, update, renew, or delete a subscription.
+The subscription candidate route requires `subscriptions:read` and returns only `id`, `name`, `price`, `currency`, `paymentMethod`, `nextBillingDate`, and `status`. Create, update, and delete require `subscriptions:write`.
+
+Example create body:
+
+```json
+{
+  "name": "Fastmail",
+  "price": "159",
+  "currency": "USD",
+  "billingCycle": "annual",
+  "category": "developer_tools",
+  "nextBillingDate": "2027-08-11",
+  "autoRenew": false,
+  "tags": []
+}
+```
+
+`status`, `autoRenew`, and `tags` have safe defaults. Dates use `YYYY-MM-DD`; transaction occurrence time remains an ISO 8601 instant. Fields not present in this contract are rejected rather than silently accepted.
 
 These routes are an implementation boundary for the bundled skill, not a general-purpose OpenAPI product surface.

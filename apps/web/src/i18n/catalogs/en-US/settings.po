@@ -1244,7 +1244,7 @@ msgstr "Recent check failed: {message}"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:409
 msgid "settings.publicApiCreateHelp"
-msgstr "Credentials can only read and write transactions. They cannot access login sessions, account settings, or modify subscriptions."
+msgstr "Credentials can read and write transactions and manage the user's own subscriptions. They cannot access login sessions, account settings, or other users' data."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:529
@@ -1269,7 +1269,7 @@ msgstr "Toggle {source} source"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:398
 msgid "settings.publicApiHelp"
-msgstr "Create dedicated credentials so Hermes can safely read, record, and correct actual transactions."
+msgstr "Create dedicated credentials so Hermes can record actual transactions and manage the user's own subscriptions."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/settings.ts:639

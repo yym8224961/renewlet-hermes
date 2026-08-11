@@ -7,6 +7,9 @@ import {
   hermesTokensListPayloadSchema,
   hermesSubscriptionOptionsPayloadSchema,
   hermesSubscriptionOptionsQuerySchema,
+  hermesSubscriptionCreateBodySchema,
+  hermesSubscriptionPayloadSchema,
+  hermesSubscriptionUpdateBodySchema,
   hermesTransactionCreateBodySchema,
   hermesTransactionPayloadSchema,
   hermesTransactionUpdateBodySchema,
@@ -18,7 +21,7 @@ import {
 import { transactionCreateBodySchema } from "@renewlet/shared/schemas/transactions";
 import { requireAuth } from "./auth";
 import { randomToken, sha256 } from "./crypto";
-import { API_TOKEN_COLUMNS_FROM_API_TOKENS, listApiTokenRows, newId, nowIso, parseStringArray } from "./db";
+import { API_TOKEN_COLUMNS_FROM_API_TOKENS, getSubscription, listApiTokenRows, newId, nowIso, parseStringArray, toApiSubscription } from "./db";
 import { bearerToken, HttpError, ok, readJson, requestLocale, successJson } from "./http";
 import { serverText } from "./server-i18n";
 import {
@@ -30,6 +33,14 @@ import {
   toApiTransaction,
   toTransactionRow,
 } from "./transactions";
+import {
+  createSubscriptionForUser,
+  deleteSubscriptionForUser,
+  parseSubscriptionBodyForStorage,
+  stripUndefined,
+  updateSubscriptionForUser,
+  type SubscriptionBody,
+} from "./subscriptions";
 import type { ApiTokenRow, Env, TransactionRow } from "./types";
 
 interface HermesSubscriptionOptionRow {
@@ -139,7 +150,7 @@ export async function hermesListTransactions(request: Request, env: Env): Promis
 }
 
 export async function hermesListSubscriptionOptions(request: Request, env: Env): Promise<Response> {
-  const auth = await requireHermesScope(request, env, "transactions:read");
+  const auth = await requireHermesScope(request, env, "subscriptions:read");
   const url = new URL(request.url);
   const query = hermesSubscriptionOptionsQuerySchema.parse(Object.fromEntries(url.searchParams));
   const search = query.query?.trim() ?? "";
@@ -159,6 +170,61 @@ export async function hermesListSubscriptionOptions(request: Request, env: Env):
       status: row.status,
     })),
   }));
+}
+
+function hermesSubscriptionCreateStorageBody(
+  input: ReturnType<typeof hermesSubscriptionCreateBodySchema.parse>,
+  locale: ReturnType<typeof requestLocale>,
+): SubscriptionBody {
+  return parseSubscriptionBodyForStorage({
+    ...input,
+    logo: null,
+    customDays: input.customDays ?? null,
+    customCycleUnit: input.customCycleUnit ?? null,
+    oneTimeTermCount: input.oneTimeTermCount ?? null,
+    oneTimeTermUnit: input.oneTimeTermUnit ?? null,
+    pinned: false,
+    publicHidden: false,
+    paymentMethod: input.paymentMethod ?? null,
+    startDate: input.startDate ?? null,
+    autoCalculateNextBillingDate: false,
+    trialEndDate: null,
+    website: null,
+    notes: input.notes ?? null,
+    reminderDays: -1,
+    repeatReminderEnabled: false,
+    repeatReminderInterval: "1h",
+    repeatReminderWindow: "72h",
+    costSharing: null,
+    extra: {},
+  }, locale);
+}
+
+export async function hermesCreateSubscription(request: Request, env: Env): Promise<Response> {
+  const auth = await requireHermesScope(request, env, "subscriptions:write");
+  const locale = requestLocale(request);
+  const input = await readJson(request, hermesSubscriptionCreateBodySchema, locale);
+  const row = await createSubscriptionForUser(env, auth.userId, hermesSubscriptionCreateStorageBody(input, locale));
+  return noStore(hermesSubscriptionPayloadSchema.parse({ subscription: toApiSubscription(row) }), { status: 201 });
+}
+
+export async function hermesUpdateSubscription(request: Request, env: Env, id: string): Promise<Response> {
+  const auth = await requireHermesScope(request, env, "subscriptions:write");
+  const locale = requestLocale(request);
+  const patch = await readJson(request, hermesSubscriptionUpdateBodySchema, locale);
+  const existing = await getSubscription(env, auth.userId, id);
+  if (!existing) throw new HttpError(404, serverText(locale, "subscription.notFound"), "NOT_FOUND");
+  const row = await updateSubscriptionForUser(env, auth.userId, existing, stripUndefined(patch), locale);
+  return noStore(hermesSubscriptionPayloadSchema.parse({ subscription: toApiSubscription(row) }));
+}
+
+export async function hermesDeleteSubscription(request: Request, env: Env, id: string): Promise<Response> {
+  const auth = await requireHermesScope(request, env, "subscriptions:write");
+  const locale = requestLocale(request);
+  await deleteSubscriptionForUser(env, auth.userId, id, locale);
+  const response = ok();
+  response.headers.set("cache-control", "no-store");
+  return response;
 }
 
 export async function hermesCreateTransaction(request: Request, env: Env): Promise<Response> {

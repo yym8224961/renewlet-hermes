@@ -60,4 +60,29 @@ describe("transactionService", () => {
     expect(requestInit?.method).toBe("POST");
     expect(String(requestInit?.body)).toContain('"subscriptionId":"sub-1"');
   });
+
+  it("follows every cursor so monthly reports do not stop at the first 100 transactions", async () => {
+    const first = { id: "txn-1" };
+    const second = { id: "txn-2" };
+    mocks.apiFetch
+      .mockResolvedValueOnce({ transactions: [first], nextCursor: "page-2", total: 2 })
+      .mockResolvedValueOnce({ transactions: [second], nextCursor: null, total: 2 });
+
+    const result = await transactionService.list({ category: "餐饮" });
+
+    expect(result).toEqual({ transactions: [first, second], total: 2 });
+    expect(mocks.apiFetch).toHaveBeenNthCalledWith(
+      2,
+      "/api/app/transactions?limit=100&category=%E9%A4%90%E9%A5%AE&cursor=page-2",
+      expect.anything(),
+    );
+  });
+
+  it("fails closed if a backend repeats a pagination cursor", async () => {
+    mocks.apiFetch
+      .mockResolvedValueOnce({ transactions: [], nextCursor: "loop", total: 1 })
+      .mockResolvedValueOnce({ transactions: [], nextCursor: "loop", total: 1 });
+
+    await expect(transactionService.list()).rejects.toThrow("repeated cursor");
+  });
 });

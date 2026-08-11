@@ -339,7 +339,12 @@ func createAPITokenRecord(app core.App, userID string, name string) (*core.Recor
 		record.Set("name", name)
 		record.Set("tokenHash", hashPublicAPIToken(plainToken))
 		record.Set("tokenPrefix", plainToken[:publicAPITokenPrefixLength])
-		record.Set("scopes", []string{"transactions:read", "transactions:write"})
+		record.Set("scopes", []string{
+			hermesTransactionsReadScope,
+			hermesTransactionsWriteScope,
+			hermesSubscriptionsReadScope,
+			hermesSubscriptionsWriteScope,
+		})
 		record.Set("lastUsedAt", "")
 		if err := app.Save(record); err != nil {
 			if attempt < 2 && strings.Contains(err.Error(), "idx_api_tokens_token_hash_unique") {
