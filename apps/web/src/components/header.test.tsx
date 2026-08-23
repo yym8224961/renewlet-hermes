@@ -161,7 +161,7 @@ function renderHeader(ui: ReactElement = <Header />) {
   );
 }
 
-describe("Header system version entry", () => {
+describe("Header", () => {
   beforeEach(() => {
     mocks.useSession.mockReset();
     mocks.signOut.mockReset();
@@ -197,54 +197,14 @@ describe("Header system version entry", () => {
     });
   });
 
-  it("shows the version badge for administrators and opens the update dialog", async () => {
-    mocks.useSession.mockReturnValue(adminSession("admin"));
-    const user = userEvent.setup();
-
-    renderHeader();
-
-    const updateButton = screen.getByRole("button", { name: "打开系统更新" });
-    expect(screen.getAllByRole("button", { name: "打开系统更新" })).toHaveLength(1);
-    expect(updateButton.closest("a")).toBeNull();
-    expect(screen.queryByText("订阅管理助手")).not.toBeInTheDocument();
-
-    await user.click(updateButton);
-
-    expect(screen.getByText("可更新到 v1.1.0")).toBeInTheDocument();
-    expect(screen.getByText("当前版本")).toBeInTheDocument();
-  });
-
-  it("shows the version badge for non-admin users without update actions", async () => {
-    mocks.useSession.mockReturnValue(adminSession("user"));
-    mocks.useSystemVersion.mockReturnValue({
-      data: versionFixture({ updateSupported: false, unsupportedReason: "需要管理员权限" }),
-      isPending: false,
-      isError: false,
-      isFetching: false,
-      refetch: vi.fn(),
-    });
-    const user = userEvent.setup();
-
-    renderHeader();
-
-    const updateButton = screen.getByRole("button", { name: "打开系统更新" });
-    expect(updateButton).toBeInTheDocument();
-
-    await user.click(updateButton);
-
-    expect(screen.getByText("当前版本")).toBeInTheDocument();
-    expect(screen.getByText("需要管理员权限")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "立即更新" })).not.toBeInTheDocument();
-  });
-
-  it("waits for a signed-in session before showing the version badge", () => {
-    mocks.useSession.mockReturnValue({ data: undefined, isPending: true });
+  it.each(["admin", "user"] as const)("hides the version and update entry for %s users", (role) => {
+    mocks.useSession.mockReturnValue(adminSession(role));
 
     renderHeader();
 
     expect(screen.queryByRole("button", { name: "打开系统更新" })).not.toBeInTheDocument();
+    expect(screen.queryByText("v1.0.0")).not.toBeInTheDocument();
     expect(mocks.useSystemVersion).not.toHaveBeenCalled();
-    expect(mocks.scheduleAuthenticatedRoutePreloads).not.toHaveBeenCalled();
   });
 
   it("preloads primary routes after sign-in without changing header layout", () => {

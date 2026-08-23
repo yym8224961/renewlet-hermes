@@ -12,7 +12,7 @@
 import Link, { NavLink } from '@/components/router-link';
 import { useRouter } from '@/lib/router';
 import { LayoutDashboard, List, ReceiptText, CalendarDays, BarChart3, Settings, Sun, Moon, LogOut } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import type { SubscriptionDraft } from '@/types/subscription';
@@ -23,7 +23,6 @@ import { RenewletBrandMark } from '@/components/brand/renewlet-brand-mark';
 import { getHeaderDesktopNavLinkClass, getHeaderMobileNavLinkClass, headerLayout } from '@/components/header-layout';
 import { authClient } from '@/lib/auth-client';
 import { AddSubscriptionDialog } from '@/components/add-subscription-dialog';
-import { SystemUpdateDialog } from '@/components/system-update-dialog';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { scheduleAuthenticatedRoutePreloads, useRoutePreloadPending } from '@/lib/route-resources';
@@ -75,7 +74,6 @@ export function Header({ onAddSubscription, availableTags, subscriptionActions }
   const { toast } = useToast();
   const { t } = useI18n();
   const { data: sessionData } = authClient.useSession();
-  const [systemDialogOpen, setSystemDialogOpen] = useState(false);
   const isAuthenticated = Boolean(sessionData?.user);
   const isRoutePreloadPending = useRoutePreloadPending();
 
@@ -131,15 +129,6 @@ export function Header({ onAddSubscription, availableTags, subscriptionActions }
               >
                 <h1 className={headerLayout.brandTitle}>Renewlet</h1>
               </Link>
-              {isAuthenticated ? (
-                <SystemUpdateDialog
-                  open={systemDialogOpen}
-                  onOpenChange={setSystemDialogOpen}
-                  contentAlign="start"
-                  triggerClassName="w-fit"
-                  badgeClassName="h-6 max-w-[5.75rem] px-2 min-[380px]:max-w-32 sm:h-7 sm:max-w-none sm:px-2.5"
-                />
-              ) : null}
             </div>
           </div>
 
